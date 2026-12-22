@@ -1,0 +1,145 @@
+南海神尼＆掃地僧產生器 | AI 捏臉操作說明
+Monk Face Studio — agent guide
+
+不用操作滑桿就能交付造型。請依使用者的描述或參考圖，從下列欄位選用必要的值。保持未指定的設定。
+
+方式一　給使用者一條可直接開啟的網址
+從網頁預設臉開始。網址以 https://mabyes1.github.io/monk-face-studio/#ai= 開頭，後接逗號分隔的 key:value。使用英文大小寫鍵名、數字和小寫 true / false，不加引號、空格或換行。每個欄位只出現一次。
+範例 https://mabyes1.github.io/monk-face-studio/#ai=base:2,hair:5,marks:false,eyeSize:35,noseWidth:-24,smile:16
+如果要重現已修改的造型，需將目前值和修改值合併後再組網址。照片骨相只能留在本機，不要放入網址。
+
+方式二　修改已在介面裡的造型
+回傳單一扁平 JSON 物件，由使用者貼到「AI 捏臉」。有網頁操作能力時，可開啟「AI 捏臉」展開「目前數值與參數表」，填寫「貼上 AI 回傳的 JSON」，按「套用並看結果」。不需要逐項拖曳。
+範例 {"eyeSize":35,"noseWidth":-24,"smile":16}
+數字是絕對值，省略的欄位保持現狀。未知欄位或超出範圍時整筆拒絕，依報錯修正。可復原最近 12 次 AI 調整。
+
+方式三　有網頁腳本執行權限的工具
+等 document.body.dataset.ready === '1' 後，可在頁面中使用以下 JavaScript。無需安裝額外套件。
+window.sculptAPI.describe()    讀取目前來源、可編輯數值、完整參數表
+window.sculptAPI.snapshot()    只取目前數值
+window.sculptAPI.patch({eyeSize:35,noseWidth:-24})    局部更新
+window.sculptAPI.undoPatch()    復原上次更新
+window.sculptAPI.apply() 是舊版臉碼介面，預設會重設未提供的五官。微調時請用 patch。
+
+底臉與配件
+base 1–5 是女臉 01–05，6–10 是男臉 01–05。base 1 的 baseWeight 是 0，其餘底臉為 1–100，切換時預設 100。選男臉時可視需求一併指定妝容數值。
+hair 4 是無髮，5–9 只適用女臉，10–14 只適用男臉，15–19 是共用帽子。換性別時，原本的髮型若不相容，會切到無髮。
+照片臉和示範臉請使用方式二或三，省略 base 和 baseWeight。不要索取或輸出照片檔案、GNM1 臉碼或身分向量。AI 面板本身只交換編輯參數，不呼叫外部模型。
+
+網頁初始值
+{"base":1,"baseWeight":0,"chinDepth":-34,"jawForward":-12,"chinWidth":0,"chinThickness":-15,"jawSlim":-42,"chinLen":-19,"chinPoint":26,"chinFold":0,"jawAngle":0,"jawHeight":0,"lowerLipOut":0,"mouthDepth":0,"upperLipOut":0,"maxillaDepth":0,"paranasalFull":0,"maxillaWidth":0,"zygomaSpan":0,"malarFront":0,"submalar":0,"cheekTaper":0,"perioral":0,"midfaceLen":-34,"faceLen":-19,"faceWid":-17,"cheekBone":-8,"forehead":12,"earTuck":-34,"cheekFull":0,"templeWidth":0,"cheekHeight":0,"foreheadSlope":0,"aegyo":0,"innerCanthusX":0,"innerCanthusY":0,"outerCanthusX":0,"outerCanthusY":0,"upperLidCurve":0,"lowerLidCurve":0,"eyeSize":37,"eyeHeight":24,"eyeTilt":36,"eyeSpace":4,"eyeDepth":12,"irisScale":10,"irisTone":27,"catchlight":114,"browDensity":0,"browThick":0,"lashLength":0,"browHeight":2,"browArch":16,"browDepth":0,"outerBrow":0,"tipSize":0,"alaWidth":0,"alaFlare":0,"nasalShade":0,"noseLen":-23,"noseWidth":-31,"noseBridge":32,"noseTip":21,"noseProjection":0,"noseRoot":0,"noseWing":0,"mouthOpen":0,"teethShow":0,"tongueOut":0,"tongueDrop":85,"tongueShake":0,"smile":56,"lipSmile":23,"mouthWidth":-9,"lipPlump":30,"upperLipBow":0,"philtrum":-15,"skinPores":100,"skinFlush":100,"skinVariation":100,"skinOil":100,"skinBright":8,"skinWarm":-6,"blush":68,"eyeMakeup":81,"liner":0,"wing":0,"lowerShade":0,"lidRose":0,"lipTint":50,"lipGloss":95,"light":-32,"keyPower":101,"makeup":true,"eyeLayer":true,"lashes":true,"accessories":true,"specY":0,"specW":100,"specZ":0,"hair":4,"lift":0,"hairSize":100,"hairWidth":100,"hairRoot":95,"glasses":false,"marks":true,"goblin":false,"gaze":true,"yaw":0,"pitch":3,"zoom":85,"background":0}
+
+參數表（數值由低至高）
+base 底臉 1…10（女臉 1–5 → 男臉 6–10）
+baseWeight 底臉混合比例 0…100（原始 → 完整）
+chinDepth 下巴前後 -100…100（後收 → 前凸）
+jawForward 下顎前後 -100…100（後移 → 前移）
+chinWidth 下巴寬度 -100…100（窄 → 寬）
+chinThickness 下巴厚度 -100…100（薄 → 厚）
+jawSlim 下顎線收放 -100…100（俐落 V 臉 → 柔和圓顎）
+chinLen 下巴長短 -100…100（小巧短下巴 → 修長尖下巴）
+chinPoint 下巴尖翹 -100…100（圓潤微收 → 精巧微翹）
+chinFold 唇下凹槽 -100…100（平滑 → 深凹）
+jawAngle 下顎角張度 -100…100（內收 → 外展）
+jawHeight 下顎角高低 -100…100（低 → 高）
+lowerLipOut 下唇前後 -100…100（內收 → 前推）
+mouthDepth 嘴部前後 -100…100（內收 → 前推）
+upperLipOut 上唇前後 -100…100（內收 → 前推）
+maxillaDepth 上顎前後 -100…100（後收 → 前推）
+paranasalFull 鼻翼旁飽滿度 -100…100（凹陷 → 飽滿）
+maxillaWidth 上顎寬度 -100…100（內收 → 外展）
+zygomaSpan 顴弓外寬 -100…100（內收 → 外擴）
+malarFront 蘋果肌前後 -100…100（平緩 → 立體）
+submalar 顴骨下方凹凸 -100…100（凹陷 → 飽滿）
+cheekTaper 嘴角兩側臉寬 -100…100（內收 → 外放）
+perioral 嘴角周圍厚度 -100…100（平薄 → 飽滿）
+midfaceLen 中庭長短 -100…250（緊湊幼態 → 修長成熟）
+faceLen 臉型長短 -100…100（短幼態 → 修長成熟）
+faceWid 臉頰寬窄 -100…100（精緻小臉 → 飽滿肉感）
+cheekBone 顴骨收放 -100…100（柔順平滑 → 立體高級）
+forehead 額頭飽滿 -100…100（柔和偏低 → 飽滿高顱頂）
+earTuck 耳朵貼合 -100…100（貼頭小耳 → 精靈微翹）
+cheekFull 臉頰飽滿 -100…100（清瘦 → 圓潤）
+templeWidth 太陽穴寬度 -100…100（窄 → 寬）
+cheekHeight 顴骨高度 -100…100（低 → 高）
+foreheadSlope 額頭前傾 -100…100（後斜 → 前傾）
+aegyo 臥蠶飽滿度 -100…100（平滑 → 飽滿）
+innerCanthusX 眼頭開展 -100…100（向內延伸 → 向外收）
+innerCanthusY 眼頭高低 -100…100（下移 → 上移）
+outerCanthusX 眼尾長度 -100…100（縮短 → 延長）
+outerCanthusY 眼尾高低 -100…100（下垂 → 上挑）
+upperLidCurve 上眼瞼弧線 -100…100（平直 → 上拱）
+lowerLidCurve 下眼瞼弧線 -100…100（下彎 → 上提）
+eyeSize 眼睛大小 -100…100（細長內斂 → 水靈大眼）
+eyeHeight 眼裂圓度 (開眼) -100…100（魅惑細長 → 杏眼水圓）
+eyeTilt 眼尾上揚 (狐狸眼) -100…100（無辜狗狗眼 → 魅惑狐狸眼）
+eyeSpace 眼距寬窄 -100…100（集中深邃 → 舒展幼態）
+eyeDepth 眼窩深邃 -100…100（柔淺東亞 → 深邃混血）
+irisScale 美瞳放大 -25…35（自然小瞳 → 水汪大瞳）
+irisTone 瞳色深淺 -100…100（黑曜深瞳 → 混血琥珀）
+catchlight 眼神光強度 0…160（收斂 → 閃亮含水）
+browDensity 眉毛濃淡 -50…100（稀淡 → 濃密）
+browThick 眉毛厚度 -100…100（細眉 → 粗眉）
+lashLength 睫毛長度 -100…100（短 → 長）
+browHeight 眉型高低 -100…100（英氣壓眉 → 溫柔挑眉）
+browArch 眉峰弧度 -100…100（平直韓眉 → 微挑柳葉眉）
+browDepth 眉骨前後 -100…100（淺 → 突出）
+outerBrow 眉尾高度 -100…100（低 → 高）
+tipSize 鼻頭大小 -100…100（小巧 → 渾圓）
+alaWidth 鼻翼獨立收放 -100…100（內收 → 外展）
+alaFlare 鼻翼厚度 -100…100（平薄 → 突出）
+nasalShade 鼻孔陰影 0…100（淺 → 深）
+noseLen 鼻子長短 -100…100（精緻短鼻 → 修長挺鼻）
+noseWidth 鼻子整體寬度 -100…100（精緻窄鼻 → 圓潤鼻翼）
+noseBridge 鼻樑挺度 -100…100（柔和小鼻 → 高挺立體）
+noseTip 鼻頭微翹 -100…100（經典直鼻 → 甜辣微翹）
+noseProjection 鼻尖前後 -100…100（後收 → 前伸）
+noseRoot 山根高度 -100…100（低 → 高）
+noseWing 鼻翼高低 -100…100（低 → 高）
+mouthOpen 張嘴 0…100（閉合 → 張開）
+teethShow 露齒 0…100（自然 → 露齒笑）
+tongueOut 吐舌 0…100（收回 → 伸出）
+tongueDrop 舌尖下垂 0…100（挺直 → 放鬆）
+tongueShake 舌尖微抖 0…100（關閉 → 活潑）
+smile 微笑表情 0…100（無表情 → 甜美微笑）
+lipSmile 嘴角弧度 -100…100（高冷微抿 → 勾人壞笑）
+mouthWidth 嘴寬窄 -100…100（櫻桃小口 → 大氣寬唇）
+lipPlump 嘴唇豐滿 -100…100（清冷薄唇 → 欲感嘟嘟唇）
+upperLipBow 唇峰曲線 -100…100（平緩 → 鮮明）
+philtrum 人中長短 -100…100（緊湊幼態 → 修長成熟）
+skinPores 毛孔深度 0…180（平滑 → 明顯）
+skinFlush 皮下血色 0…180（淡 → 紅潤）
+skinVariation 膚色變化 0…180（均勻 → 豐富）
+skinOil 油脂反光 0…180（霧面 → 水亮）
+skinBright 膚色白皙 -50…50（健康小麥 → 冷白透亮）
+skinWarm 冷暖調色 -50…50（粉冷白皮 → 暖蜜桃肌）
+blush 腮紅紅暈 0…180（素顏 → 微醺欲感）
+eyeMakeup 煙燻眼妝 0…150（裸眼 → 魅惑眼影）
+liner 上眼線濃度 0…100（無 → 深棕）
+wing 眼線尾長 0…100（貼眼尾 → 延長）
+lowerShade 下眼尾暈染 0…100（無 → 深邃）
+lidRose 玫瑰棕眼影 0…100（無 → 濃郁）
+lipTint 唇色濃淡 -50…100（溫柔裸粉 → 妖豔紅棕）
+lipGloss 水光唇釉 0…150（絲絨霧面 → 鏡面水光）
+light 主光方向 -110…110（左側打光 → 右側打光）
+keyPower 棚燈亮度 60…150（暗調神秘 → 明亮棚拍）
+hair 髮型或帽子 4=無髮 5=柔絲黑長直 6=酒紅短鮑伯 7=蜜茶鎖骨 8=復古波浪 9=銀白姬髮 10=韓系中分 11=側分油頭 12=霧棕碎髮 13=短寸 14=層次狼尾 15=貝雷帽 16=棒球帽 17=針織毛帽 18=漁夫帽 19=寬簷禮帽
+marks 戒疤 true / false
+glasses 眼鏡 true / false
+goblin 哥布林 true / false
+gaze 看鏡頭 true / false
+accessories 飾品衣帶 true / false
+makeup 臉妝 true / false
+eyeLayer 眼妝 true / false
+lashes 眉睫 true / false
+lift 髮型高低 -15…15
+hairSize 整體大小 90…110
+hairWidth 左右寬度 88…112
+hairRoot 髮根貼合 0…100
+specY 眼鏡高低 -10…10
+specW 鏡框寬度 90…112
+specZ 眼鏡前後 -9…12
+yaw 左右轉頭 -180…180（左 → 右）
+pitch 仰俯 -80…88（仰 → 俯）
+zoom 縮放 50…220（遠 → 近）
+background 背景 0=深色 1=紫色 2=暖色 3=灰色

@@ -42,11 +42,11 @@ if __name__ == "__main__":
     check_mouth()
     copy_assets(PAGES, """
         index.html launch.js web.css lotus.svg face.json head.bin
-        demo0.png demo1.png credits.txt
+        demo0.png demo1.png credits.txt ai.txt
     """)
     copy_assets(WEB, """
         Silk.png Cuts1.png Cuts2.png Cuts3.png
-        character.css atelier_goblin.js
+        character.css atelier_goblin.js atelier_ai.js
         atelier_skin.js pores.jpg roughness.jpg relief.bin
         atelier.js atelier_compact.js atelier_guard.js atelier_monk.js
         atelier_cloth.js atelier_gaze.js atelier_glasses.js atelier_habit.js

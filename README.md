@@ -25,6 +25,14 @@
 
 ![本機版髮型與臉型調整介面](docs/studio.png)
 
+## AI 捏臉
+
+[開啟 AI 捏臉](https://mabyes1.github.io/monk-face-studio/#ai) · [給 AI 的操作說明和參數表](https://mabyes1.github.io/monk-face-studio/ai.txt)
+
+按「複製給 AI 的提示詞」，貼到你用的 AI 對話裡，再加上參考圖或想改的地方。把回覆的 JSON 貼回「AI 捏臉」，按「套用並看結果」。例如 `{"eyeSize":30,"noseWidth":-20}` 只改眼睛和鼻子。按「復原上次 AI 調整」可以逐次退回。想微調照片臉，請先在本機載入照片，再複製提示詞。提示詞只含編輯數值與欄位說明，不含照片或 GNM 身分參數。
+
+有程式操作能力的助手可以呼叫 `window.sculptAPI.describe()` 讀取欄位與目前造型，`snapshot()` 取得可編輯 JSON，`patch({eyeSize:30})` 批次調整，`undoPatch()` 復原。一般對話助手也可以直接組合 [造型連結](https://mabyes1.github.io/monk-face-studio/#ai=hair:5,eyeSize:30,marks:false)，從預設臉開始。完整規格見 [ai.txt](pages/ai.txt)。
+
 ## 隨機捏臉與哥布林
 
 按底臉旁的骰子「隨機」，可以重抽五官和妝容，保留目前的底臉或照片骨相、膚質、打光與嘴部動作。旁邊的復原鍵能逐次退回最近 24 次隨機結果。換底臉或匯入臉碼後，復原紀錄會清空。

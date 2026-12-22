@@ -1,3 +1,4 @@
+import {installAssistant} from './atelier_ai.js';
 import {bindGoblin,exportGoblin} from './atelier_goblin.js';
 import {loadSkinMaps} from './atelier_skin.js';
 import {robeGuard} from './atelier_guard.js';
@@ -287,7 +288,8 @@ $('undoRoll').onclick=()=>{
 };
 function clearUndo(){undoChin=null;$('restoreChin').disabled=true;}
 function baseIndex(){return baseKeys.findIndex(k=>state[k]>0)+1}
-function chooseBase(idx){clearRolls();if(d.web)state.example0=state.example1=0;baseKeys.forEach((k,i)=>state[k]=i+1===idx?100:0)}
+let clearAssistant=()=>{};
+function chooseBase(idx){clearAssistant();clearRolls();if(d.web)state.example0=state.example1=0;baseKeys.forEach((k,i)=>state[k]=i+1===idx?100:0)}
 const rawGlb = d.raw;
 // Local photo mode is enabled only by the loopback launcher.
 const portrait={active:false,identity:null,busy:false,slot:MORPH_KEYS.length+1};
@@ -379,6 +381,43 @@ async function readPortrait(file,recipe=null){
   portrait.busy=false;info.classList.remove('busy');
   $('pickPortrait').disabled=$('importCode').disabled=false;
  }
+}
+// Expose the same non-biometric editing controls to chat tools and the dialog.
+// Explicitly list the fields so a portrait's identity and file never leave it.
+const aiLayers=['makeup','eyeLayer','lashes','accessories'];
+const aiSpecs=['specY','specW','specZ'];
+function assistantValues(){
+ const i=baseIndex();
+ const v={};
+ if(!(portrait.active||state.example0||state.example1)){
+  v.base=i+1;v.baseWeight=i?state[baseKeys[i-1]]:0;
+ }
+ for(const tab of TABS)for(const sl of tab.sliders)v[sl.k]=state[sl.k];
+ for(const [i,k] of aiLayers.entries())v[k]=!!layers[i];
+ for(const k of aiSpecs)v[k]=+$(k).value;
+ const [y,p,z]=portraitView??[yaw,pitch,zoom];
+ return {...v,hair:hairIndex,...currentFit(),glasses:glassesOn,marks:marksEnabled,goblin:!!state.goblin,
+  gaze:gazeOn,yaw:((y%360+540)%360)-180,pitch:p,zoom:z,background:moodIdx};
+}
+function applyAssistant(patch){
+ stop();clearUndo();clearRolls();
+ const next={...assistantValues(),...patch};
+ if(pose)robeMode('',false);
+ if(next.base!==undefined){
+  if(isMale()!==(next.base>=6))saved[activeFamily]={face:{...state},hairIndex};
+  baseKeys.forEach((key,i)=>state[key]=i+2===next.base?next.baseWeight:0);
+ }
+ for(const tab of TABS)for(const sl of tab.sliders)state[sl.k]=next[sl.k];
+ layers=aiLayers.map(k=>next[k]);
+ state.goblin=+next.goblin;marksEnabled=next.marks;glassesOn=next.glasses;setGaze(next.gaze);
+ for(const k of aiSpecs)$(k).value=next[k];
+ hairIndex=next.hair;
+ fits[+isMale()].set(hairIndex,Object.fromEntries(Object.keys(normalFit).map(k=>[k,next[k]])));
+ $('library').value=hairIndex<5||isHat()?'hats':'hair';
+ if(hairIndex!==4)lastWear[+isMale()][$('library').value]=hairIndex;
+ yaw=next.yaw;pitch=next.pitch;zoom=next.zoom;
+ window.sculptAPI.setMood(next.background);
+ showCuts();syncGlasses();syncInputs();resize();
 }
 function setupWebsite(){
  $('importCode').onclick=()=>{
@@ -689,6 +728,7 @@ syncGlasses();
 let undoChin=null;
 function switchFamily(next){
  if(activeFamily===next)return;
+ clearAssistant();
  const goblin=state.goblin;
  clearRolls();
  if(activeFamily>=0)saved[activeFamily]={face:{...state},hairIndex};
@@ -1057,6 +1097,7 @@ $('resetTab').onclick = () => {
  clearUndo();syncInputs();  redraw();
 };
 $('resetAll').onclick = () => {
+ clearAssistant();
  clearRolls();
  fits[+isMale()].delete(hairIndex);
  const male=isMale();
@@ -1229,6 +1270,10 @@ new GLTFLoader().parseAsync(rawGlb.buffer, '').then(async({scene:root,parser}) =
  }
  if(d.photoMode)enablePhotoMode();
  if(d.web)setupWebsite();
+ clearAssistant=installAssistant({
+  tabs:TABS,fit:Object.keys(normalFit),read:assistantValues,commit:applyAssistant,toast,
+  busy:()=>portrait.busy,source:()=>portrait.active?'本機照片臉':state.example0||state.example1?'示範臉':bases[baseIndex()]
+ });
  document.body.dataset.ready = '1';
  new ResizeObserver(resize).observe($('stage'));
 }).catch(err => {if(d.web)window.failStudio(err);else if($('status'))$('status').textContent = err.message;console.error(err)});

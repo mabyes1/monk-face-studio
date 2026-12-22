@@ -179,6 +179,7 @@ input[type=range]::-webkit-slider-thumb{
 [hidden]{display:none!important}
 </style><link rel="stylesheet" href="web.css">
 <link rel="stylesheet" href="character.css">
+<link rel="alternate" type="text/plain" href="ai.txt" title="AI 捏臉操作說明與參數表">
 </head>
 <body>
 <div id="veil"><div><img alt="" src="lotus.svg" width="64" height="64"><h1>南海神尼 &amp; 掃地僧產生器</h1>
@@ -186,6 +187,7 @@ input[type=range]::-webkit-slider-thumb{
 <div class="app">
   <header>
     <div class="brand"><img alt="" src="lotus.svg" width="39" height="39"><h1>南海神尼 <span>&amp;</span> 掃地僧產生器</h1></div>
+    <button id="aiOpen" aria-haspopup="dialog" aria-controls="aiPanel" title="複製參數給 AI 或直接讀取 ai.txt，貼回 JSON 一次調整整張臉" disabled>AI 捏臉</button>
     <div class="hbar">
       <button id="pickPortrait" class="primary" hidden>＋ 照片捏臉</button>
       <input type="file" id="portraitFile" accept="image/jpeg,image/png" hidden>

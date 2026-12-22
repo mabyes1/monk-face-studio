@@ -34,3 +34,39 @@
  #dice button,#familyRow #families button,#layers button,#dress{font-size:12px;padding-inline:5px}
  #bases button{font-size:12px}
 }
+
+/* Keep the AI entry visible even when the action bar scrolls on a phone. */
+#aiOpen{margin-right:auto;border-color:#916949;background:#33251e;color:#ffdaad;font-weight:600}
+#aiOpen:hover{background:#4a3425}
+#aiPanel{width:min(575px,calc(100vw - 24px));margin:auto;max-height:92dvh;padding:22px 24px 19px;border:1px solid #57433b;border-radius:16px;background:#1b181a;color:var(--ink);box-shadow:0 28px 90px #07050799;font:15px/1.55 system-ui,"Microsoft JhengHei",sans-serif;overscroll-behavior:contain}
+#aiPanel::backdrop{background:#080607ad;backdrop-filter:blur(4px)}
+#aiPanel .aiTitleRow,#aiPanel .aiActions{display:flex;align-items:center;gap:9px}
+#aiPanel .aiTitleRow{margin-bottom:10px}
+#aiPanel h2{font-size:21px;font-weight:600;letter-spacing:.03em}
+#aiSource{font-size:13px;color:var(--gold);border-left:1px solid #655247;padding-left:10px}
+#aiPanel button{padding:8px 12px;font-size:14px}
+#aiPanel button:disabled{opacity:.42;cursor:default}
+#aiPanel #aiClose,#aiPanel #aiExample{margin-left:auto;background:none;color:var(--gold);padding:3px 7px;border:0}
+#aiPanel #aiClose{font:24px/1.2 system-ui}
+#aiPanel p{color:#ded4ce;margin:0 0 14px}
+#aiPanel small{display:block;color:#c3b4ac;font-size:13px;margin:6px 0 17px}
+#aiPrompt{background:#403026;border-color:#916949;color:#ffdaad}
+#aiPanel textarea,#aiPanel pre{display:block;width:100%;padding:11px 13px;border:1px solid #503f3b;color:#f6e8dc;background:#110f11;border-radius:8px;font:14px/1.55 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;text-align:left}
+#aiJson{height:116px;resize:vertical}
+#aiPanel #aiManual{margin-bottom:14px;min-height:70px}
+#aiPanel textarea:focus{outline:1px solid var(--gold)}
+#aiPanel details{border-block:1px solid #403636;padding:11px 0;color:#e6c59c}
+#aiPanel summary{cursor:pointer;font-size:14px}
+#aiPanel h3{font-size:14px;margin:12px 0 5px}
+#aiPanel pre{max-height:190px;overflow:auto;font-size:13px}
+#aiFeedback{min-height:25px;margin:5px 0;color:#d5e2af;font-size:14px}
+#aiFeedback.bad{color:#ffac99}
+#aiPanel .aiFooter{justify-content:space-between}
+#aiPanel .primary{background:#edc48f;color:#2a190e;border-color:#f8d2a2;font-weight:650}
+@media(max-width:1100px){#aiOpen{margin-right:0;font-size:13px;padding:6px 9px}}
+@media(max-width:600px){
+ #aiPanel{padding:14px}
+ #aiPanel button{font-size:13px;padding:7px 9px}
+ #aiPanel textarea{font-size:16px}
+ #aiPanel .aiActions{flex-wrap:wrap;gap:6px}
+}
