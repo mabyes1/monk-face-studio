@@ -7,3 +7,5 @@
 *.png binary
 vendor/** linguist-vendored
 web/three/** linguist-vendored
+web/atelier_mh_data.js linguist-generated -diff
+web/atelier_palms.js linguist-generated -diff

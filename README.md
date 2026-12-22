@@ -71,9 +71,11 @@ uv pip install --python .venv/bin/python -r requirements.txt
 
 [web/head.glb.gz](web/head.glb.gz) 是預製的 GNM v4 頭模，內含底臉、眼球、口腔、眉睫、材質與形變目標。伺服器會以 gzip 回傳。這個版本隨附可編輯器直接載入的模型，以及產生照片臉型的程式。底臉美術製作的中間工作檔沒有隨附。
 
+男女身體和手部使用 MakeHuman HM08。勾選「戒疤」就能試穿袈裟，切換合十和掃地。想調整跨步、重心和衣襬，可以從 [atelier_monk.js](web/atelier_monk.js) 的 `figure` 和 `dressMotion` 開始。[atelier_makehuman.js](web/atelier_makehuman.js) 負責骨架與關節，[atelier_habit.js](web/atelier_habit.js) 負責神尼的衣領、腰帶和念珠。身體及手勢資料已經打包，不用另外安裝 MakeHuman。
+
 ## 授權
 
-本專案採 [Apache License 2.0](LICENSE)。[Google GNM](https://github.com/google/gnm) 與 [Three.js](https://github.com/mrdoob/three.js) 的版本、授權及改作說明見 [NOTICE](NOTICE)。
+本專案採 [Apache License 2.0](LICENSE)。[Google GNM](https://github.com/google/gnm)、[MakeHuman](https://www.makehumancommunity.org/) 與 [Three.js](https://github.com/mrdoob/three.js) 的版本、授權及改作說明見 [NOTICE](NOTICE)。
 
 ---
 

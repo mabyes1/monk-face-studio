@@ -37,7 +37,7 @@ export function createSculptSkinMaterial(baseMap, target, prepass, U){
  mat.customProgramCacheKey=()=>prepass?'v6_sc_skin_pre':'v6_sc_skin_main';
  mat.onBeforeCompile=s=>{
   Object.assign(s.uniforms, {
-   uRobe:U.robe??{value:0},uMarks:U.marks??{value:0},uHat:U.hat??{value:0},uSideburn:U.sideburn??{value:0},uMaleSide:U.maleSide??{value:0},
+   uBodyColor:U.bodyColor??{value:new T.Color(0xdeb3a5)},uRobe:U.robe??{value:0},uMarks:U.marks??{value:0},uHat:U.hat??{value:0},uSideburn:U.sideburn??{value:0},uMaleSide:U.maleSide??{value:0},
    uNasalShade:U.nasalShade??{value:0},uRoll: U.aegyo??{value:0},uHairShade: U.hairShade??{value:0},uHairOffset: U.hairOffset??{value:0},
    uSkinBright: U.skinBright,
    uSkinWarm:   U.skinWarm,
@@ -49,6 +49,7 @@ export function createSculptSkinMaterial(baseMap, target, prepass, U){
    uLipGloss:   U.lipGloss,
   });
   s.vertexShader=`
+   uniform float uRobe;
    #ifdef COMPACT_HEAD
    attribute vec3 restPosition;
    #endif
@@ -57,7 +58,22 @@ export function createSculptSkinMaterial(baseMap, target, prepass, U){
    varying vec4 vMask;
    varying vec4 vProj;
   `+s.vertexShader.replace('#include <project_vertex>',`
+   #ifdef COMPACT_HEAD
+   float neckLevel=restPosition.y;
+   #else
+   float neckLevel=position.y;
+   #endif
+   if(uRobe>.5 && neckLevel<-.103){
+    float tuck=1.-smoothstep(-.143,-.103,neckLevel);
+    vec2 radial=transformed.xz-vec2(0.,-.030);
+    vec2 target=radial/max(.001,length(radial))*vec2(.037,.041);
+    transformed.xz=mix(transformed.xz,target+vec2(0.,-.032),tuck);
+   }
    #include <project_vertex>
+   if(uRobe>.5 && neckLevel<-.097){
+    vec3 neckN=normalize(vec3(transformed.x*1.12,.002,transformed.z+.03));
+    vNormal=normalize(mix(vNormal,normalize(normalMatrix*neckN),1.-smoothstep(-.122,-.097,neckLevel)));
+   }
    vProj=gl_Position;
    #ifdef COMPACT_HEAD
    vRest=restPosition*1000.+vec3(0.,291.,47.);
@@ -68,6 +84,7 @@ export function createSculptSkinMaterial(baseMap, target, prepass, U){
   `);
 
   s.fragmentShader=NOISE_GLSL+`
+   uniform vec3 uBodyColor;
    uniform float uRobe,uMarks,uHat,uSideburn,uMaleSide;
    uniform float uLiner,uWing,uLowerShade,uLidRose;
    uniform float uNasalShade,uRoll, uHairShade, uHairOffset, uSkinBright, uSkinWarm, uBlush, uEyeMakeup, uLipTint, uLipGloss;
@@ -75,7 +92,7 @@ export function createSculptSkinMaterial(baseMap, target, prepass, U){
    varying vec4 vMask;
    varying vec4 vProj;
   `+s.fragmentShader.replace('#include <roughnessmap_fragment>',`
-   if(uRobe>.5 && vRest.y<171.)discard;
+   if(uRobe>.5 && vRest.y<149.)discard;
    float roughnessFactor = roughness;
    vec2 ab=vec2(abs(vRest.x),vRest.y);
    float front=smoothstep(55.,95.,vRest.z);
@@ -198,6 +215,7 @@ export function createSculptSkinMaterial(baseMap, target, prepass, U){
     diffuseColor.rgb = mix(diffuseColor.rgb, nudeLip, lip * clamp(-uLipTint * 0.65, 0.0, 0.65));
    }
    diffuseColor.rgb *= (1. + 0.020*cell + 0.015*pore);
+   if(uRobe>.5) diffuseColor.rgb=mix(uBodyColor,diffuseColor.rgb,smoothstep(167.,205.,vRest.y));
   `).replace('#include <lights_physical_fragment>',`
    #include <lights_physical_fragment>
    float outerLip2 = vMask.x * smoothstep(0.58, 0.84, vMask.z);

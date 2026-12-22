@@ -15,3 +15,13 @@ Copyright 2010-2026 three.js authors
 https://github.com/mrdoob/three.js/tree/r188
 The Three.js modules under web/three are distributed under the MIT
 license. See web/three/LICENSE.
+
+MakeHuman and MPFB
+https://github.com/makehumancommunity/mpfb2
+https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html
+The adapted HM08 body, game engine rig, hands and young_asian_female
+and young_asian_male skin maps use CC0 1.0 source assets.
+MakeHuman system skin credits (2020): Data Collection AB, Joel Palmius
+and Jonas Hauquier. The meshes have been reshaped, posed and optimized
+for the editor. The head is a separate GNM asset.
+https://creativecommons.org/publicdomain/zero/1.0/

@@ -1,3 +1,4 @@
+import {robeGuard} from './atelier_guard.js';
 import {createMonk} from './atelier_monk.js';
 import {createTongue} from './atelier_tongue.js';
 import {bindGaze} from './atelier_gaze.js';
@@ -404,7 +405,7 @@ scene.add(hemi);
 
 const lightDir={value:new T.Vector3()};
 const U = {
- robe:{value:0},
+ robe:{value:0},bodyColor:{value:new T.Color()},
  marks:{value:0},hat:{value:0},sideburn:{value:0},maleSide:{value:0},aegyo:{value:0},hairShade: {value:0},hairOffset:{value:0},
  skinBright: {value: 0},
  skinWarm:   {value: 0},
@@ -426,6 +427,7 @@ let yaw=0, pitch=3, zoom=88, drag=null;
 let tongueRig=null;
 let monk=null,pose='',poseStart=0,poseTicket=0,lastPose=0,portraitView=null;
 const robeTone=new T.Color();
+const guard=robeGuard($('stage'));
 function robeUI(){
  $('monastic').hidden=false;
  for(const mode of ['pray','sweep']){
@@ -800,10 +802,15 @@ function redraw(){
  group.quaternion.setFromEuler(new T.Euler(pitch * Math.PI / 180, yaw * Math.PI / 180, 0, 'YXZ'));
  if(pose){
   robeTone.setRGB(...skinColor()).multiplyScalar(T.MathUtils.clamp(1+state.skinBright*.011,.46,1.5));
+  U.bodyColor.value.setHex(isMale()?0xd2a596:0xdeb3a5).multiply(robeTone);
   monk.show(pose,isMale(),(performance.now()-poseStart)/1000,group,yaw,pitch,zoom,aspect,cam,robeTone);
  }
  cam.updateProjectionMatrix();
-
+ if(guard(pose && monk.root,cam)){
+  rr.setRenderTarget(null);
+  rr.clear();
+  return;
+ }
  key.target.position.copy(pose?monk.root.position:group.position);
  key.position.copy(lightDir.value).multiplyScalar(1.4).add(key.target.position);
  renderPortrait();
