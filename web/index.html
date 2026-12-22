@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZWRjNDg5IiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+CjxwYXRoIGQ9Ik0yNCAzOUMxMiAzMCAxNCAxNiAyNCA1YzEwIDExIDEyIDI1IDAgMzRaIiBmaWxsPSIjOGQ1MjNlIi8+CjxwYXRoIGQ9Ik0yNCAzOUM4IDM4IDQgMjQgNSAxNGMxMSAyIDE4IDEwIDE5IDI1Wm0wIDBjMTYtMSAyMC0xNSAxOS0yNS0xMSAyLTE4IDEwLTE5IDI1WiIgZmlsbD0iIzU4MzUyYiIvPgo8cGF0aCBkPSJNMyAyOWMxIDggOSAxNCAyMSAxNHMyMC02IDIxLTE0TTI0IDE3djkiLz48L3N2Zz4NCg==">
+<title>南海神尼&amp;掃地僧產生器</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0e0c0d;--panel:#161314;--card:#1d191b;--line:#322a2d;--gold:#e6c59c;--gold2:#b58c63;--ink:#f2ebe4;--sub:#a69c97;
+}
+html,body{height:100%;background:var(--bg);color:var(--ink);font:13.5px/1.45 "Microsoft JhengHei UI","Segoe UI",sans-serif;overflow:hidden}
+.app{display:grid;grid-template-rows:auto 1fr;height:100vh}
+header{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:10px 18px;border-bottom:1px solid var(--line);background:#121011;
+}
+.brand{display:flex;align-items:baseline;gap:10px}
+.brand h1{font:600 19px/1.4 "Microsoft JhengHei UI",sans-serif;letter-spacing:.055em;color:var(--gold)}
+.hbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+button{
+  background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;
+  padding:6px 11px;font:inherit;font-size:12.5px;cursor:pointer;transition:.14s ease;white-space:nowrap;
+}
+button:hover{border-color:var(--gold2);color:#fff}
+button.active{background:#342620;border-color:var(--gold);color:var(--gold)}
+button.primary{background:linear-gradient(135deg,#6f4837,#4d2e28);border-color:var(--gold2);color:#fff3e6}
+button.primary:hover{filter:brightness(1.12)}
+
+.workspace{display:grid;grid-template-columns:1fr 390px;min-height:0;height:100%}
+.left{display:flex;flex-direction:column;min-height:0;padding:12px 14px 12px 16px;gap:10px}
+.subbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#layers{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#layers b{font-weight:500;color:var(--sub);margin-right:3px;font-size:12px}
+#optics:not([hidden]){display:flex;gap:8px 16px;flex-wrap:wrap;font-size:12px;color:var(--gold)}
+#optics label{display:flex;align-items:center;gap:7px;flex:1 1 124px}
+#optics input{accent-color:var(--gold);width:60px;flex:1}
+#optics button{font-size:11px;padding:4px 8px}
+#layers button.active:before{content:"✓ "}
+
+#stage{
+  position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);
+  background:radial-gradient(ellipse at 38% 30%,#3d3331,#221c1b 58%,#120f10);
+  cursor:grab;user-select:none;touch-action:none;min-height:0;
+}
+#stage:active{cursor:grabbing}
+#stage canvas{display:block;width:100%;height:100%}
+#status{position:absolute;inset:0;display:grid;place-items:center;color:var(--gold);font-size:14px}
+.badge{
+  position:absolute;top:12px;left:12px;background:rgba(15,12,13,.66);border:1px solid rgba(230,197,156,.25);
+  padding:4px 10px;border-radius:99px;font-size:11.5px;color:var(--gold);backdrop-filter:blur(6px);pointer-events:none;
+}
+.tag{
+  position:absolute;top:12px;right:12px;background:rgba(15,12,13,.66);border:1px solid var(--line);
+  padding:4px 9px;border-radius:6px;font-size:11.5px;color:var(--sub);pointer-events:none;
+}
+.hint{
+  position:absolute;bottom:10px;left:12px;font-size:11.5px;color:rgba(242,235,228,.55);pointer-events:none;
+}
+.right{
+  display:grid;grid-template-rows:auto auto 1fr auto;min-height:0;
+  background:var(--panel);border-left:1px solid var(--line);
+}
+.sec-title{padding:11px 15px 6px;font-size:11.5px;letter-spacing:.12em;color:var(--gold2);text-transform:uppercase}
+
+#tabBar{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line);background:#131011}
+#tabBar button{border:none;border-radius:0;padding:10px 4px;background:transparent;color:var(--sub);border-bottom:2px solid transparent}
+#tabBar button.active{color:var(--gold);border-bottom-color:var(--gold);background:rgba(230,197,156,.06)}
+
+#sliderList{overflow-y:auto;padding:12px 16px 18px}
+#sliderList::-webkit-scrollbar{width:6px}
+#sliderList::-webkit-scrollbar-thumb{background:#342c2e;border-radius:3px}
+.pane{display:none;flex-direction:column;gap:12px}
+.pane.show{display:flex}
+
+.srow{background:var(--card);border:1px solid #282224;border-radius:8px;padding:8px 11px}
+.tipHelp{margin-top:6px;color:#c9b5a6;font-size:12px;line-height:1.5}
+.shead{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;cursor:pointer}
+.sname{font-size:13px;color:var(--ink)}
+.sval{font-family:Consolas,monospace;font-size:12px;color:var(--gold);min-width:34px;text-align:right}
+.sctrl{display:grid;grid-template-columns:56px 1fr 56px;align-items:center;gap:7px}
+.send{font-size:10.5px;color:var(--sub)}
+.send.r{text-align:right}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:2px;
+  background:#352c2f;outline:none;cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:14px;height:14px;border-radius:50%;
+  background:var(--gold);border:2px solid #1b1617;box-shadow:0 0 6px rgba(230,197,156,.45);
+}
+
+.rfoot{
+  display:flex;gap:7px;flex-wrap:wrap;padding:11px 14px;border-top:1px solid var(--line);background:#121011;
+}
+.rfoot button{flex:1}
+#toast{
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:#281e1a;border:1px solid var(--gold);color:var(--gold);padding:8px 16px;border-radius:8px;
+  font-size:13px;opacity:0;pointer-events:none;transition:.2s ease;z-index:99;
+}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media(max-width:920px){
+  html,body{overflow:auto}
+  .app{height:auto}
+  .workspace{grid-template-columns:1fr;height:auto}
+  #stage{min-height:360px}
+}
+
+.left>div{flex:none}
+.left>#stage{flex:1 1 auto}
+.workspace{grid-template-columns:minmax(0,1fr) 424px}
+#tabBar{grid-template-columns:1.15fr 1.15fr .8fr .8fr .8fr 1.15fr 1.15fr}
+#tabBar button{padding:10px 1px;font-size:12px}
+.picks{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+#bases{padding:2px 14px 14px;border-bottom:1px solid var(--line)}
+#bases button{flex:1;padding:6px 4px;font-size:12px}
+.sec-title{padding-top:8px;color:#edc6a4}
+.sec-title span{letter-spacing:0;color:#a99992}
+#hairbar button{font-size:12px;padding:6px 9px}
+#hairFit{display:flex;gap:9px 18px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--gold);white-space:nowrap}
+#hairFit>div{display:flex;align-items:center;gap:8px;flex:1 1 174px}
+#hairFit label{cursor:pointer;user-select:none}
+#hairFit input{flex:1;min-width:54px;accent-color:var(--gold)}
+#hairFit input:focus-visible{outline:1px solid var(--gold);outline-offset:5px}
+#hairFit button{padding:3px 6px;min-width:51px;font:12px Consolas,monospace;color:var(--gold);font-variant-numeric:tabular-nums}
+#hairFit:has(#lift:disabled){display:none}
+
+#hairFit input:disabled{cursor:default}
+#library{order:-1;padding:5px;background:#342620;color:var(--gold);font:inherit;font-size:12px;border:1px solid #987458;border-radius:6px}
+#hairbar button{padding:5px 7px}
+#retract{color:#f3ce9e;border-color:#957358}
+#restoreChin:disabled{opacity:.38;cursor:default}
+#sliderList{padding:10px 13px}
+.pane{gap:8px}
+.srow{padding:9px 11px}
+.srow:focus-within{border-color:#b98d6a}
+@media(max-width:1000px){.workspace{grid-template-columns:1fr}.app{height:auto}.left{height:85vh;min-height:685px}body,html{overflow:auto}.right{min-height:680px}#sliderList{max-height:68vh}}
+#bases button{padding:7px 3px;font:500 14px/1.2 Consolas,monospace;letter-spacing:.08em}
+#bases button.active{background:#4a3425;color:#ffe2be}
+#familyRow{padding:14px 14px 9px;display:flex;align-items:center;gap:10px}
+#families{display:flex;gap:4px}
+#families button{font-size:12px;padding:4px 13px}
+#familyRow span{margin-left:auto}
+#bases button{white-space:nowrap}
+.hbar{gap:8px}
+#stage .hint{color:#fff9;padding:4px 8px;border-radius:5px;background:#130e0d70}
+#stage .badge{font-size:12px}
+#hairFit>div:has(input:disabled){opacity:.5}
+@media(max-width:600px){
+ header{padding:10px 12px;gap:8px}.hbar{gap:4px}.hbar button,#layers button,#spin{font-size:11.5px;padding:5px 6px}
+ #layers{gap:4px}.left{padding:9px;min-height:740px}
+ #layers b{display:none}#familyRow span{font-size:11px}
+ .right{border-left:0}#tabBar button{font-size:11px}
+}
+#portraitInfo{display:flex;align-items:center;gap:10px;line-height:1.5;font-size:12px;color:#cdbdaf}
+#portraitStatus{flex:1}
+#portraitInfo.busy #portraitStatus:before{content:'';display:inline-block;width:10px;height:10px;border:2px solid #685346;border-top-color:#ffe0ac;border-radius:50%;animation:working 1s linear infinite;vertical-align:-2px;margin-right:8px}
+@keyframes working{to{transform:rotate(360deg)}}
+#portraitInfo.error{color:#ffa99a}
+#stage.isDrop{outline:2px dashed var(--gold);outline-offset:-8px}
+#importPanel{margin:auto;width:min(92vw,480px);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:22px}
+#importPanel::backdrop{background:#080504a6}
+#importPanel h2{font-size:17px;color:var(--gold)}
+#importPanel p{margin:8px 0;color:var(--sub)}
+#recipeText{width:100%;height:130px;background:var(--bg);resize:vertical;color:var(--ink);padding:10px;border:1px solid var(--line);border-radius:6px;word-break:break-all}
+#importPanel form div{display:flex;gap:8px;margin-top:12px}
+#openRecipe{margin-right:auto}
+#monastic{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#monastic b{font-weight:500;font-size:12px;color:var(--gold);margin-right:3px}
+#monastic span{font-size:12px;color:var(--sub)}
+#monastic button:disabled{cursor:not-allowed;opacity:.44}
+#monastic button.active{background:#713523;color:#ffe2a7;border-color:#e3a453}
+#stage.robed .hint{max-width:40%}
+.left:has(#stage.robed) :is(#hairbar,#hairFit){display:none}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><h1>南海神尼&amp;掃地僧產生器</h1></div>
+    <div class="hbar">
+      <button id="pickPortrait" class="primary" hidden>＋ 照片捏臉</button>
+      <input type="file" id="portraitFile" accept="image/jpeg,image/png" hidden>
+      <button id="mood">深色背景</button>
+      <button id="copyCode">複製捏臉碼</button>
+      <button id="importCode">匯入捏臉碼</button>
+      <button id="downloadGlb" class="primary">下載無髮 GLB ↓</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <div class="left">
+      <div class="subbar">
+        <div id="layers"><b>圖層</b><button title="膚色、腮紅與唇妝">臉妝</button><button title="眼妝、瞳色與眼神光">眼妝</button><button>眉睫</button><button>飾品衣帶</button><button id="marks">戒疤</button><button id="glasses" aria-pressed="false" aria-controls="optics">眼鏡</button><button id="gaze" class="active" aria-pressed="true" title="轉頭時雙眼看向鏡頭，關閉後目視前方">看鏡頭</button></div>
+        <button id="spin">轉一圈</button>
+      </div>
+
+      <div id="monastic" hidden>
+        <b>袈裟</b>
+        <button id="pray" aria-pressed="false" title="雙手合十，微微行禮">雙手合十</button>
+        <button id="sweep" aria-pressed="false" title="雙手握帚掃地">掃地</button>
+        <button id="backToFace" hidden>回到捏臉</button>
+        <span id="robeHint">勾選戒疤後可試穿</span>
+      </div>
+      <div class="subbar" id="hairbar"><div class="picks"><div class="picks" id="cuts"><!-- Reserved slots for old face codes --><button disabled hidden></button><button disabled hidden></button><button disabled hidden></button><button disabled hidden></button><button>無髮</button><button id="silk" title="三視圖貼圖試戴">柔絲黑長直</button><button hidden>酒紅短鮑伯</button><button hidden>蜜茶鎖骨</button><button hidden>復古波浪</button><button hidden>銀白姬髮</button><button hidden>韓系中分</button><button hidden>側分油頭</button><button hidden>霧棕碎髮</button><button hidden>短寸</button><button hidden>層次狼尾</button><button hidden>貝雷帽</button><button hidden>棒球帽</button><button hidden>針織毛帽</button><button hidden>漁夫帽</button><button hidden>寬簷禮帽</button></div><select id="library" aria-label="帽子或髮型"><option value="hats">帽子</option><option value="hair">髮型</option></select></div><div class="picks"><button id="retract" title="在目前數值上稍微後收下巴和下顎，切到側面查看">收下巴</button><button id="restoreChin">復原</button></div></div>
+<div id="hairFit">
+        <div><label for="lift" title="雙擊重設髮型高低">髮型高低</label><input id="lift" type="range" min="-15" max="15" step="1" value="0" disabled><button id="liftReset" aria-label="重設髮型高低" title="點一下重設髮型高低" disabled><output id="liftValue" for="lift">0 mm</output></button></div>
+        <div><label for="hairSize" title="雙擊重設整體大小">整體大小</label><input id="hairSize" type="range" min="90" max="110" step="1" value="100" disabled><button id="hairSizeReset" aria-label="重設整體大小" title="點一下重設整體大小" disabled><output id="hairSizeValue" for="hairSize">100%</output></button></div>
+        <div><label for="hairWidth" title="雙擊重設左右寬度">左右寬度</label><input id="hairWidth" type="range" min="88" max="112" step="1" value="100" disabled><button id="hairWidthReset" aria-label="重設左右寬度" title="點一下重設左右寬度" disabled><output id="hairWidthValue" for="hairWidth">100%</output></button></div>
+        <div><label for="hairRoot" title="雙擊重設髮根服貼">髮根服貼</label><input id="hairRoot" type="range" min="0" max="100" step="1" value="95" disabled><button id="hairRootReset" aria-label="重設髮根服貼" title="點一下重設髮根服貼" disabled><output id="hairRootValue" for="hairRoot">95%</output></button></div>
+      </div>
+      <div id="optics" hidden>
+        <label>鏡框高低<input id="specY" type="range" min="-10" max="10" value="0"></label>
+        <label>鏡框寬度<input id="specW" type="range" min="90" max="112" value="100"></label>
+        <label>前後距離<input id="specZ" type="range" min="-9" max="12" value="0"></label>
+        <button id="specReset">重設眼鏡</button>
+      </div>
+      <div id="portraitInfo" hidden>
+        <span id="portraitStatus" role="status">選一張正面單人照，或拖到下方。只在本機提取骨相，沿用所選底臉的材質。</span>
+        <button id="savePortrait" hidden>存臉碼檔</button>
+        <button id="portraitBack" hidden>照片臉</button>
+      </div>
+      <div id="stage">
+        <p id="status">正在載入臉模與髮型…</p>
+        <canvas></canvas>
+        <span class="badge" id="current">女臉 01</span>
+        <span class="tag" id="angle">0°</span>
+        <span class="hint">拖曳轉頭 · 滾輪縮放 · 雙擊回正</span>
+      </div>
+    </div>
+
+    <aside class="right">
+      <div>
+        <div class="sec-title" id="familyRow">底臉<div id="families"><button class="active">女臉</button><button>男臉</button></div><span>男女分開保留微調</span></div>
+        <div class="picks" id="bases"><button>01</button><button>02</button><button>03</button><button>04</button><button>05</button><button hidden>01</button><button hidden>02</button><button hidden>03</button><button hidden>04</button><button hidden>05</button></div>
+      </div>
+      <div id="tabBar"></div>
+      <div id="sliderList"></div>
+      <div class="rfoot">
+        <button id="resetTab">重設本頁</button>
+        <button id="resetAll">全部歸零</button>
+      </div>
+    </aside>
+  </div>
+</div>
+<dialog id="importPanel" aria-labelledby="codeTitle">
+ <form method="dialog">
+  <h2 id="codeTitle">匯入捏臉碼</h2>
+  <p>貼上臉碼或開啟本機臉碼檔。照片臉會連同骨相一起還原。</p>
+  <textarea id="recipeText" aria-label="捏臉碼" placeholder="GNM1、MUSE7、MUSE6 或 JSON" spellcheck="false"></textarea>
+  <input id="recipeFile" type="file" accept=".gnm,.txt,.json" hidden>
+  <div><button id="openRecipe" type="button">開啟臉碼檔</button>
+  <button value="cancel">取消</button>
+  <button value="apply" class="primary">套用</button></div>
+ </form>
+</dialog>
+<div id="toast"></div>
+<script type="importmap">
+{"imports":{"three":"/three/build/three.module.js","three/":"/three/"}}
+</script>
+<script type="module" src="/start.js"></script><!-- The MIT License
+
+Copyright © 2010-2026 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+ --></body></html>

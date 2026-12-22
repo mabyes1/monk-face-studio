@@ -1,0 +1,17 @@
+Monk Face Studio
+Copyright 2026 mabyes1 and contributors
+
+Google GNM
+Copyright 2026 Google LLC
+https://github.com/google/gnm/tree/90ba15b0d4ab97c32414a363463f66e8e9215b18
+The selected upstream Python modules and runtime data under vendor/GNM
+are distributed under Apache-2.0. See vendor/GNM/LICENSE.
+web/head.glb.gz is an adaptation of GNM Head v4 for this editor, with
+custom topology processing, sculpt targets, appearance and expressions.
+Prediction checkpoints are downloaded separately by GNM at runtime.
+
+Three.js r188
+Copyright 2010-2026 three.js authors
+https://github.com/mrdoob/three.js/tree/r188
+The Three.js modules under web/three are distributed under the MIT
+license. See web/three/LICENSE.

@@ -1,0 +1,80 @@
+# 南海神尼＆掃地僧產生器
+
+原本想做一個能把自拍變成 3D 角色的捏臉工具。後來我們把牙齒、舌頭、眼鏡都做好了，甚至學會了怎麼掃地。
+
+[免安裝手捏](https://monk-face-studio.workspace-309993.chatgpt.site/) · [下載本機版 ZIP](https://github.com/mabyes1/monk-face-studio/archive/refs/heads/main.zip) · [安裝方法](#windows) · [救救頭髮](CONTRIBUTING.md)
+
+<p align="center">
+  <img width="49%" src="docs/pray.png" alt="南海神尼雙手合十">
+  <img width="49%" src="docs/sweep.png" alt="戴著眼鏡的掃地僧">
+</p>
+
+## Known Issues
+
+頭髮。
+
+這也是為什麼我們最後做成了和尚模擬器。如果你有更好的方法解決頭髮問題　歡迎給我ｐｒ與建議
+
+[提個建議](https://github.com/mabyes1/monk-face-studio/issues/new) · [直接看髮型程式](web/atelier_silk.js) · [送 PR](https://github.com/mabyes1/monk-face-studio/compare)
+
+## 想玩哪一種？
+
+**網頁版**可以直接手捏、試戴帽子和眼鏡，分享造型網址。照片示範使用預先算好的臉型。
+
+**本機版**可以用自己的照片捏臉。把一張正面照拖進畫面，讓 Google GNM 在你的電腦估算骨相，再自己調整。想出家就勾「戒疤」，選「雙手合十」或「掃地」。按「回到捏臉」，頭髮就回來了。
+
+![本機版髮型與臉型調整介面](docs/studio.png)
+
+## Windows
+
+已在 Windows 以 Python 3.13、CPU 推論和 Chrome 測試。瀏覽器需支援 WebGL 2。第一次使用照片功能會另下載約 3.5 GB 的模型，推論時會用到數 GB 記憶體。想先看看效果，可以從上面的網頁版開始。
+
+1. 安裝 [uv](https://docs.astral.sh/uv/getting-started/installation/)。已經裝過就跳到下一步。可以在 PowerShell 執行下方指令，安裝後重新開啟終端機。
+
+   ```powershell
+   winget install --id astral-sh.uv -e
+   ```
+
+2. [下載 ZIP](https://github.com/mabyes1/monk-face-studio/archive/refs/heads/main.zip) 並完整解壓縮到可寫入的資料夾。
+3. 雙擊 **Start.cmd**。第一次會準備 Python 和套件，接著自動開啟瀏覽器。保留黑色視窗，玩完關掉就能停止服務。
+4. 選女臉或男臉材質，按「＋ 照片捏臉」選 JPG 或 PNG。建議單人、平視、光線均勻，檔案上限 32 MB、4,000 萬像素。
+5. 第一版出現就可以調整。等「骨相完成」再按「存臉碼檔」，下次從「匯入捏臉碼」→「開啟臉碼檔」→「套用」還原。
+
+第一次下載或精修可能要等幾分鐘。若瀏覽器沒有自動開啟，把終端機顯示的 `http://127.0.0.1:…` 網址貼進瀏覽器。直接打開 HTML 無法執行照片捏臉。
+
+<details>
+<summary>其他系統或手動啟動方式</summary>
+
+在解壓後的專案目錄執行。以下為 macOS / Linux 的指令，這兩個平台尚未實測，需有相容的 LiteRT 與 JAX 套件。
+
+```sh
+uv venv --python 3.13 .venv
+uv pip install --python .venv/bin/python -r requirements.txt
+.venv/bin/python -X utf8 photo_atelier.py
+```
+
+如果更新後需要重裝依賴，Windows 可在專案目錄執行 `uv pip install --python .venv/Scripts/python.exe -r requirements.txt`。
+
+</details>
+
+## 我的照片會去哪裡？
+
+瀏覽器將照片送往這台電腦的 `127.0.0.1`。Python 讀取暫存檔，在本機估算臉型，正常結束時清除這次的暫存目錄。模型下載和套件安裝需要連網，照片不會交給雲端推論。模型預設快取在使用者家目錄下的 `.cache/gnm`。
+
+- 單張照片只能估算看不見的深度。臉部材質沿用底臉，眼鏡、髮型和妝容可以另外搭配。
+- 照片臉碼 `GNM1`、`.gnm` 檔與匯出的照片頭模含有個人骨相。分享前請確認當事人同意。請勿把私人照片或臉碼貼到公開 Issue。
+- 「下載無髮 GLB」匯出頭模。帽子、髮型、眼鏡、袈裟與掃地動作只在編輯器顯示。
+
+## 開發
+
+前端使用 Three.js，程式和貼圖都在 [web](web/)。修改後重新整理即可，不必安裝 Node.js。照片推論從 [fitting.py](fitting.py) 開始，先做單張照片預測，再用 JAX 精修。[portrait.py](portrait.py) 生成網格座標，[atelier_photo.js](web/atelier_photo.js) 將它套用到可編輯的頭模。
+
+[web/head.glb.gz](web/head.glb.gz) 是預製的 GNM v4 頭模，內含底臉、眼球、口腔、眉睫、材質與形變目標。伺服器會以 gzip 回傳。這個版本隨附可編輯器直接載入的模型，以及產生照片臉型的程式。底臉美術製作的中間工作檔沒有隨附。
+
+## 授權
+
+本專案採 [Apache License 2.0](LICENSE)。[Google GNM](https://github.com/google/gnm) 與 [Three.js](https://github.com/mrdoob/three.js) 的版本、授權及改作說明見 [NOTICE](NOTICE)。
+
+---
+
+**Monk Face Studio** · Turn a portrait into an editable 3D head on your own computer. Try the [browser editor](https://monk-face-studio.workspace-309993.chatgpt.site/) for manual sculpting. Hair contributions are especially welcome. We already have the robes.

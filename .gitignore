@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+*.gnm
+*.npz
+!vendor/GNM/gnm/**/data/**/*.npz
+*.jpg
+*.jpeg
+*.png
+!web/Cuts[123].png
+!web/Silk.png
+!docs/*.png
+*.glb
+*.log
+.env*
+.DS_Store
+Thumbs.db

@@ -1,0 +1,9 @@
+* text=auto
+*.cmd text eol=crlf
+*.py text eol=lf
+*.js text eol=lf
+*.npz binary
+*.gz binary
+*.png binary
+vendor/** linguist-vendored
+web/three/** linguist-vendored
