@@ -1,3 +1,4 @@
+import {bindGoblin,exportGoblin} from './atelier_goblin.js';
 import {loadSkinMaps} from './atelier_skin.js';
 import {robeGuard} from './atelier_guard.js';
 import {createMonk} from './atelier_monk.js';
@@ -257,9 +258,36 @@ for(const tab of TABS){
 }
 
 for(const k of [...baseKeys,...MORPH_KEYS.filter(k=>k.startsWith('example'))]){sliderMeta[k]={def:0,min:0,max:100};state[k]=0;}
+// The goblin flag travels in both MUSE and GNM recipes, independently of the sliders.
+sliderMeta.goblin={min:0,max:1,def:0};state.goblin=0;
+const rolls=[];
+const fixedOnRoll=new Set(['light','keyPower','smile','mouthOpen','teethShow','tongueOut','tongueDrop',
+ 'tongueShake','nasalShade','lipGloss','catchlight','skinPores','skinVariation','skinFlush','skinOil']);
+function clearRolls(){rolls.length=0;$('undoRoll').disabled=true}
+$('goblin').onclick=()=>{state.goblin=+!state.goblin;redraw()};
+$('randomFace').onclick=()=>{
+ const previous={};
+ for(const tab of TABS)for(const sl of tab.sliders){
+  // Leave the pose, lighting, skin material and chosen base/portrait in place.
+  if(fixedOnRoll.has(sl.k))continue;
+  previous[sl.k]=state[sl.k];
+  const range=sl.randomSpan??(sl.max-sl.min);
+  const span=range*(tab.id==='makeup' ? .18 : .28);
+  state[sl.k]=Math.round(T.MathUtils.clamp(neutral(sl)+(2*Math.random()-1)*span,sl.min,sl.max));
+ }
+ rolls.push(previous);if(rolls.length>24)rolls.shift();
+ $('undoRoll').disabled=false;
+ clearUndo();syncInputs();redraw();
+};
+$('undoRoll').onclick=()=>{
+ if(!rolls.length)return;
+ Object.assign(state,rolls.pop());
+ $('undoRoll').disabled=!rolls.length;
+ clearUndo();syncInputs();redraw();
+};
 function clearUndo(){undoChin=null;$('restoreChin').disabled=true;}
 function baseIndex(){return baseKeys.findIndex(k=>state[k]>0)+1}
-function chooseBase(idx){if(d.web)state.example0=state.example1=0;baseKeys.forEach((k,i)=>state[k]=i+1===idx?100:0)}
+function chooseBase(idx){clearRolls();if(d.web)state.example0=state.example1=0;baseKeys.forEach((k,i)=>state[k]=i+1===idx?100:0)}
 const rawGlb = d.raw;
 // Local photo mode is enabled only by the loopback launcher.
 const portrait={active:false,identity:null,busy:false,slot:MORPH_KEYS.length+1};
@@ -277,9 +305,12 @@ function portraitDefaults(male){
  Object.assign(state,male?bare:{},{smile:0,eyeMakeup:0,lipGloss:10,blush:2});
 }
 function usePortrait(recipe){
+ clearRolls();
  const male=recipe?recipe.male:isMale();
+ const goblin=state.goblin;
  portrait.active=true;
  portraitDefaults(male);
+ if(!recipe)state.goblin=goblin;
  marksEnabled=false;
  layers=[true,true,true,true];
  if(recipe){
@@ -376,7 +407,7 @@ function setupWebsite(){
   }catch{toast('造型網址不完整，已載入預設臉')}
  }
  for(let i=0;i<2;i++)$('sample'+i).onclick=()=>{
-  window.sculptAPI.apply({...bare,smile:0,...(i?{baseYao:100}:{}),['example'+i]:100});
+  window.sculptAPI.apply({...bare,goblin:state.goblin,smile:0,...(i?{baseYao:100}:{}),['example'+i]:100});
   hairIndex=4;marksEnabled=false;glassesOn=false;syncGlasses();layers=[true,true,true,true];
   $('wardrobe').hidden=true;$('dress').setAttribute('aria-expanded','false');
   orient(0);resize();
@@ -477,7 +508,7 @@ const U = {
  skinMaps:await loadSkinMaps(),
  skinPores:{value:1},skinFlush:{value:1},skinVariation:{value:1},skinOil:{value:1},
  robe:{value:0},bodyColor:{value:new T.Color()},
- marks:{value:0},hat:{value:0},sideburn:{value:0},maleSide:{value:0},aegyo:{value:0},hairShade: {value:0},hairOffset:{value:0},
+ goblin:{value:0},marks:{value:0},hat:{value:0},sideburn:{value:0},maleSide:{value:0},aegyo:{value:0},hairShade: {value:0},hairOffset:{value:0},
  skinBright: {value: 0},
  skinWarm:   {value: 0},
  blush:      {value: 0.45},
@@ -497,7 +528,7 @@ let meshes=[], skinPrepassMat=null, skinMainMat=null;
 let yaw=0, pitch=3, zoom=88, drag=null;
 let tongueRig=null;
 let monk=null,pose='',poseStart=0,poseTicket=0,lastPose=0,portraitView=null;
-const robeTone=new T.Color();
+const robeTone=new T.Color(),goblinTint=new T.Color(.24,1.02,.32);
 const guard=robeGuard($('stage'));
 function robeUI(){
  $('monastic').hidden=false;
@@ -509,7 +540,6 @@ function robeUI(){
  $('stage').classList.toggle('robed',!!pose);
  $('backToFace').hidden=!pose;
  $('robeHint').textContent=!marksEnabled?'勾選戒疤後可試穿':pose?'拖曳轉身 · GLB 僅匯出頭模':'選動作看全身';
- $('layers').children[4].hidden=!!pose||isMale();
  $('downloadGlb').textContent=pose?'下載頭模 GLB':d.web?'下載 GLB':'下載無髮 GLB ↓';
 }
 function robeMode(next,render=true){
@@ -638,10 +668,7 @@ group.add(groom,eyewear);
 let gazeOn=true,aimEyes=null;
 function setGaze(value){
  gazeOn=value;
- $('gaze').setAttribute('aria-pressed',String(gazeOn));
- $('gaze').classList.toggle('active',gazeOn);
 }
-$('gaze').onclick=()=>{setGaze(!gazeOn);redraw()};
 let glassesOn=false;
 function syncGlasses(){
  eyewear.visible=glassesOn;
@@ -662,6 +689,8 @@ syncGlasses();
 let undoChin=null;
 function switchFamily(next){
  if(activeFamily===next)return;
+ const goblin=state.goblin;
+ clearRolls();
  if(activeFamily>=0)saved[activeFamily]={face:{...state},hairIndex};
  const last=saved[next];
  if(last){
@@ -673,8 +702,8 @@ function switchFamily(next){
   Object.assign(state,next?bare:{...d.initial,...chinFix});
   hairIndex=location.hash==='#hats'?16:4;
  }
+ state.goblin=goblin;
  clearUndo();syncInputs();
-
  redraw();
 }
 [...$('families').children].forEach((b,i)=>b.onclick=()=>{
@@ -692,7 +721,6 @@ function syncFamily(){
  showCuts();
  setActive('families',activeFamily);
  [...$('bases').children].forEach((b,i)=>b.hidden=(i>=5)!==male);
- $('layers').children[4].hidden=male||!!pose;
  if(skinMaps.length)skinPrepassMat.map=skinMainMat.map=skinMaps[skinSlot()];
 }
 function refreshHair(){
@@ -702,7 +730,7 @@ function refreshHair(){
   if(demo&&img.getAttribute('src')!==(state.example0?'demo0.png':'demo1.png'))img.src=state.example0?'demo0.png':'demo1.png';
  }
  syncPortrait();setActive('bases',portrait.active||demo?-1:baseIndex());setActive('cuts',hairIndex);
- $('current').textContent=(demo?'示範骨相':portrait.active?'照片臉':bases[baseIndex()])+'　/　'+$('cuts').children[hairIndex].textContent;
+ $('current').textContent=(state.goblin?'哥布林 · ':'')+(demo?'示範骨相':portrait.active?'照片臉':bases[baseIndex()])+'　/　'+$('cuts').children[hairIndex].textContent;
  groom.visible=hairIndex!==4;
  const fit=currentFit();
  const hatUI=isHat()||(hairIndex===4&&$('library').value==='hats');
@@ -769,7 +797,7 @@ function renderPortrait(){
  if(pose){
   groom.visible=false;
   setActive('bases',portrait.active?-1:baseIndex());syncPortrait();
-  const label=(portrait.active?'照片臉':bases[baseIndex()])+'　/　'+$(pose).textContent;
+  const label=(state.goblin?'哥布林 · ':'')+(portrait.active?'照片臉':bases[baseIndex()])+'　/　'+$(pose).textContent;
   if($('current').textContent!==label)$('current').textContent=label;
  }else refreshHair();
  if(d.web)for(const o of meshes)if(o.name!=='Skin'&&o.name!=='Lashes')o.bake();
@@ -815,6 +843,13 @@ function redraw(){
   syncFamily();syncMarks();
   skinPrepassMat.color.setRGB(...skinColor());
   skinMainMat.color.copy(skinPrepassMat.color);
+ }
+ const monster=+!!state.goblin;
+ if(U.goblin.value!==monster){
+  U.goblin.value=monster;
+  $('goblin').classList.toggle('active',!!monster);
+  $('goblin').setAttribute('aria-pressed',String(!!monster));
+  $('goblin').title=monster?'變回原貌':'保留現在的五官，變成哥布林';
  }
  U.robe.value=+!!pose;
  U.aegyo.value=state.aegyo/100;
@@ -873,7 +908,6 @@ function redraw(){
   if(m.visible)m.material=mat;
  }
 
- [...$('layers').children].slice(1,5).forEach((b,i)=>b.classList.toggle('active', layers[i]));
  const degrees=Math.round(yaw)+'°';
  if($('angle').textContent!==degrees)$('angle').textContent=degrees;
 
@@ -886,6 +920,7 @@ function redraw(){
  group.quaternion.setFromEuler(new T.Euler(pitch * Math.PI / 180, yaw * Math.PI / 180, 0, 'YXZ'));
  if(pose){
   robeTone.setRGB(...skinColor()).multiplyScalar(T.MathUtils.clamp(1+state.skinBright*.011,.46,1.5));
+  if(monster)robeTone.multiply(goblinTint);
   U.bodyColor.value.setHex(isMale()?0xd2a596:0xdeb3a5).multiply(robeTone);
   monk.show(pose,isMale(),(performance.now()-poseStart)/1000,group,yaw,pitch,zoom,aspect,cam,robeTone);
  }
@@ -932,6 +967,7 @@ function makeGlb(){
   skin.pbrMetallicRoughness.baseColorFactor=[...skinColor(),1];
   mesh.primitives=mesh.primitives.filter(p=>!['Jewelry','Strap'].includes(doc.materials[p.material].name));
  }
+ if(state.goblin)exportGoblin(doc,meshes.find(o=>o.name==='Skin').m,writes);
  // Standalone GLB viewers have no access to the skin shader. Embed the
  // selected marked albedo without modifying either of the original textures.
  let extra=null;
@@ -1011,10 +1047,12 @@ async function applyCode(raw){
 };
 
 $('resetTab').onclick = () => {
+ clearRolls();
  for(const sl of TABS[activeTab].sliders) state[sl.k] = neutral(sl);
  clearUndo();syncInputs();  redraw();
 };
 $('resetAll').onclick = () => {
+ clearRolls();
  fits[+isMale()].delete(hairIndex);
  const male=isMale();
  for(const k in sliderMeta) state[k] = sliderMeta[k].def;
@@ -1039,7 +1077,6 @@ $('mood').onclick = () => {
  $('mood').textContent = ['深色背景','紫色背景','暖色背景','灰色背景'][moodIdx];
 };
 
-[...$('layers').children].slice(1,5).forEach((b,i) => b.onclick = () => {layers[i] = !layers[i];  redraw();});
 
 $('stage').onpointerdown = e => {
  if(!e.isPrimary)return;
@@ -1091,6 +1128,7 @@ new GLTFLoader().parseAsync(rawGlb.buffer, '').then(async({scene:root,parser}) =
   m.receiveShadow = (name==='Skin' || isAccessory);
   let mat = m.material;
   if(name==='Skin'){
+   bindGoblin(m.geometry);
    if(mat.map) mat.map.anisotropy = 8;
    skinMaps=[mat.map,rowanMap];
    skinPrepassMat = createSculptSkinMaterial(mat.map, sssTarget, true, U);
@@ -1176,6 +1214,7 @@ new GLTFLoader().parseAsync(rawGlb.buffer, '').then(async({scene:root,parser}) =
   setLayers: (arr) => { layers = arr.slice(0, 4); redraw(); },
   exportGlbBytes: () => Array.from(makeGlb()),
  };
+ if(location.hash==='#goblin'){state.goblin=1;redraw()}
  if(location.hash==='#marks')orient(8);
  if(location.hash==='#men'||location.hash==='#mensHair')switchFamily(1);
  if(location.hash==='#mensHair'){hairIndex=10;$('library').value='hair';showCuts();redraw()}

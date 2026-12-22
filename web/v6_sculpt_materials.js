@@ -38,7 +38,7 @@ export function createSculptSkinMaterial(baseMap, target, prepass, U){
  mat.customProgramCacheKey=()=>prepass?'v6_sc_skin_pre':'v6_sc_skin_main';
  mat.onBeforeCompile=s=>{
   Object.assign(s.uniforms, U.skinMaps, {
-   uGrain:U.skinPores, uOil:U.skinOil, uFlush:U.skinFlush, uTone:U.skinVariation,
+   uGoblin:U.goblin,uGrain:U.skinPores, uOil:U.skinOil, uFlush:U.skinFlush, uTone:U.skinVariation,
    uBodyColor:U.bodyColor??{value:new T.Color(0xdeb3a5)},uRobe:U.robe??{value:0},uMarks:U.marks??{value:0},uHat:U.hat??{value:0},uSideburn:U.sideburn??{value:0},uMaleSide:U.maleSide??{value:0},
    uNasalShade:U.nasalShade??{value:0},uRoll: U.aegyo??{value:0},uHairShade: U.hairShade??{value:0},uHairOffset: U.hairOffset??{value:0},
    uSkinBright: U.skinBright,
@@ -51,6 +51,9 @@ export function createSculptSkinMaterial(baseMap, target, prepass, U){
    uLipGloss:   U.lipGloss,
   });
   s.vertexShader=`
+   uniform float uGoblin;
+   attribute vec3 goblinOffset;
+   attribute vec3 goblinNormal;
    uniform float uRobe;
    #ifdef COMPACT_HEAD
    attribute vec3 restPosition;
@@ -59,7 +62,13 @@ export function createSculptSkinMaterial(baseMap, target, prepass, U){
    varying vec3 vRest;
    varying vec4 vMask;
    varying vec4 vProj;
-  `+s.vertexShader.replace('#include <project_vertex>',`
+  `+s.vertexShader.replace('#include <morphnormal_vertex>',`
+   #include <morphnormal_vertex>
+   objectNormal+=uGoblin*goblinNormal;
+  `).replace('#include <morphtarget_vertex>',`
+   #include <morphtarget_vertex>
+   transformed+=uGoblin*goblinOffset;
+  `).replace('#include <project_vertex>',`
    #ifdef COMPACT_HEAD
    float neckLevel=restPosition.y;
    #else
@@ -86,6 +95,7 @@ export function createSculptSkinMaterial(baseMap, target, prepass, U){
   `);
 
   s.fragmentShader=NOISE_GLSL+detail.uniforms+`
+   uniform float uGoblin;
    uniform vec3 uBodyColor;
    uniform float uRobe,uMarks,uHat,uSideburn,uMaleSide;
    uniform float uLiner,uWing,uLowerShade,uLidRose;
@@ -219,6 +229,16 @@ export function createSculptSkinMaterial(baseMap, target, prepass, U){
     diffuseColor.rgb = mix(diffuseColor.rgb, nudeLip, lip * clamp(-uLipTint * 0.65, 0.0, 0.65));
    }
    diffuseColor.rgb *= (1. + 0.020*cell + 0.015*pore);
+   if(uGoblin>.5){
+    vec3 base=diffuseColor.rgb;
+    float lightness=dot(base,vec3(.31,.55,.14));
+    vec3 moss=vec3(.236,.757,.218);
+    float tint=noise3(vRest*.051)-.5;
+    vec3 green=lightness*(moss+tint*vec3(.104,.082,.044));
+    green*=mix(vec3(1.),vec3(1.25,.94,.85),clamp(cheek+wing,0.,1.));
+    vec3 lipTone=base*vec3(.42,.69,.36);
+    diffuseColor.rgb=mix(green,lipTone,lip*.91);
+   }
    if(uRobe>.5) diffuseColor.rgb=mix(uBodyColor,diffuseColor.rgb,smoothstep(167.,205.,vRest.y));
   `).replace('#include <lights_physical_fragment>',`
    #include <lights_physical_fragment>
@@ -310,6 +330,7 @@ export function createSculptIrisMaterial(irisMap, sun, U){
  mat.onBeforeCompile=s=>{
   Object.assign(s.uniforms, {
    sun,
+   uGoblin: U.goblin,
    uIrisScale: U.irisScale,
    uIrisTone:  U.irisTone,
   });
@@ -317,7 +338,7 @@ export function createSculptIrisMaterial(irisMap, sun, U){
    #include <uv_vertex>
    vEyeUV = uv;
   `);
-  s.fragmentShader='varying vec2 vEyeUV; uniform vec3 sun; uniform float uIrisScale; uniform float uIrisTone;\n'+
+  s.fragmentShader='varying vec2 vEyeUV; uniform vec3 sun; uniform float uIrisScale; uniform float uIrisTone; uniform float uGoblin;\n'+
    s.fragmentShader.replace('#include <map_fragment>',`
     #ifdef USE_MAP
      vec2 rawD = vEyeUV - vec2(0.5, 0.5);
@@ -334,6 +355,11 @@ export function createSculptIrisMaterial(irisMap, sun, U){
       sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb, hazel, ringOnly * uIrisTone * 0.85);
      }else{
       sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb, sampledDiffuseColor.rgb * 0.32, ringOnly * (-uIrisTone));
+     }
+     if(uGoblin>.5){
+      float irisLight=dot(sampledDiffuseColor.rgb,vec3(.5,.38,.12));
+      vec3 gold=vec3(1.,.52,.065)*(.16+1.38*pow(max(irisLight,0.),.52));
+      sampledDiffuseColor.rgb=mix(sampledDiffuseColor.rgb,gold,ringOnly*.94);
      }
      diffuseColor *= sampledDiffuseColor;
     #endif

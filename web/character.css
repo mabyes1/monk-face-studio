@@ -1,0 +1,36 @@
+#layers{mask-image:none;overflow:visible;padding:0}
+#layers button{white-space:nowrap}
+#layers #goblin{color:#d3e7a5;border-color:#667543;background:#252d20}
+#layers #goblin:hover{background:#364629}
+#layers #goblin.active{color:#ebffc8;background:#455e2b;border-color:#b0d774}
+#layers #goblin.active:before{color:#d8f887}
+.subbar:has(#dress) #layers #goblin.active:before{background-color:#d8f887}
+#familyRow{gap:8px}
+#familyRow span{margin-left:0;letter-spacing:0}
+#dice{display:flex;gap:5px;margin-left:auto}
+#dice button{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;padding:6px 9px;min-height:32px;white-space:nowrap}
+#dice #randomFace{color:#301d13;background:#f0c38b;border-color:#ffdaa5;font-weight:650}
+#dice #randomFace:hover{background:#ffdaac}
+#dice #undoRoll{padding:6px;color:#f4ce9b}
+#dice #undoRoll:disabled{opacity:.38;cursor:default}
+#dice svg{flex-shrink:0}
+#dice #randomFace:active svg{transform:rotate(18deg)}
+@media(max-width:1150px){#familyRow span{display:none}}
+@media(max-width:1000px){
+ #familyRow{gap:4px;padding-right:5px;font-size:0}
+ #dice{gap:3px}
+ #dice button{padding:5px 7px;min-height:29px;font-size:13px}
+ #dice #undoRoll{padding:4px}
+ #dice svg{width:15px;height:15px}
+ #familyRow #families{gap:3px}
+ #bases{min-width:0}
+ #bases button{min-width:0;padding-inline:2px}
+}
+@media(max-width:440px){
+ #dice #randomFace svg{display:none}
+ #layers button,#dress{font-size:13px;padding:6px 8px}
+}
+@media(max-width:355px){
+ #dice button,#familyRow #families button,#layers button,#dress{font-size:12px;padding-inline:5px}
+ #bases button{font-size:12px}
+}

@@ -177,6 +177,7 @@ input[type=range]::-webkit-slider-thumb{
 .left:has(#stage.robed) :is(#hairbar,#hairFit){display:none}
 [hidden]{display:none!important}
 </style>
+<link rel="stylesheet" href="character.css">
 </head>
 <body>
 <div class="app">
@@ -195,7 +196,11 @@ input[type=range]::-webkit-slider-thumb{
   <div class="workspace">
     <div class="left">
       <div class="subbar">
-        <div id="layers"><b>圖層</b><button title="膚色、腮紅與唇妝">臉妝</button><button title="眼妝、瞳色與眼神光">眼妝</button><button>眉睫</button><button>飾品衣帶</button><button id="marks">戒疤</button><button id="glasses" aria-pressed="false" aria-controls="optics">眼鏡</button><button id="gaze" class="active" aria-pressed="true" title="轉頭時雙眼看向鏡頭，關閉後目視前方">看鏡頭</button></div>
+        <div id="layers">
+          <button id="marks" aria-pressed="true">戒疤</button>
+          <button id="glasses" aria-pressed="false" aria-controls="optics">眼鏡</button>
+          <button id="goblin" aria-pressed="false" title="保留現在的五官，再按一次變回原貌">哥布林</button>
+        </div>
         <button id="spin">轉一圈</button>
       </div>
 
@@ -235,7 +240,11 @@ input[type=range]::-webkit-slider-thumb{
 
     <aside class="right">
       <div>
-        <div class="sec-title" id="familyRow">底臉<div id="families"><button class="active">女臉</button><button>男臉</button></div><span>男女分開保留微調</span></div>
+        <div class="sec-title" id="familyRow">底臉<div id="families"><button class="active">女臉</button><button>男臉</button></div><span>男女分開保留微調</span>
+          <div id="dice">
+            <button id="randomFace" title="隨機微調目前的五官與妝容"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="currentColor"><g transform="rotate(-12 10 10)"><rect x="2" y="2" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="6" cy="6" r="1.4"/><circle cx="14" cy="14" r="1.4"/><circle cx="10" cy="10" r="1.4"/><circle cx="6" cy="14" r="1.4"/><circle cx="14" cy="6" r="1.4"/></g></svg>隨機</button>
+            <button id="undoRoll" disabled title="復原上一次隨機" aria-label="復原上一次隨機"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3 2.5 7.5 7 12M3 7.5h9a5 5 0 0 1 0 10H8"/></svg></button>
+          </div></div>
         <div class="picks" id="bases"><button>01</button><button>02</button><button>03</button><button>04</button><button>05</button><button hidden>01</button><button hidden>02</button><button hidden>03</button><button hidden>04</button><button hidden>05</button></div>
       </div>
       <div id="tabBar"></div>

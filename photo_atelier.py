@@ -10,6 +10,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent
 SITE = ROOT / "web"
 MIME = {
+    ".css": "text/css; charset=utf-8",
     ".html": "text/html; charset=utf-8",
     ".js": "text/javascript; charset=utf-8",
     ".json": "application/json",
