@@ -1,4 +1,5 @@
 import * as T from 'three';
+import * as detail from './atelier_skin.js';
 import {buildPortraitEnv, createLashMaterial} from './v6_materials.js';
 
 export {buildPortraitEnv, createLashMaterial};
@@ -36,7 +37,8 @@ export function createSculptSkinMaterial(baseMap, target, prepass, U){
  });
  mat.customProgramCacheKey=()=>prepass?'v6_sc_skin_pre':'v6_sc_skin_main';
  mat.onBeforeCompile=s=>{
-  Object.assign(s.uniforms, {
+  Object.assign(s.uniforms, U.skinMaps, {
+   uGrain:U.skinPores, uOil:U.skinOil, uFlush:U.skinFlush, uTone:U.skinVariation,
    uBodyColor:U.bodyColor??{value:new T.Color(0xdeb3a5)},uRobe:U.robe??{value:0},uMarks:U.marks??{value:0},uHat:U.hat??{value:0},uSideburn:U.sideburn??{value:0},uMaleSide:U.maleSide??{value:0},
    uNasalShade:U.nasalShade??{value:0},uRoll: U.aegyo??{value:0},uHairShade: U.hairShade??{value:0},uHairOffset: U.hairOffset??{value:0},
    uSkinBright: U.skinBright,
@@ -83,7 +85,7 @@ export function createSculptSkinMaterial(baseMap, target, prepass, U){
    vMask=_mask;
   `);
 
-  s.fragmentShader=NOISE_GLSL+`
+  s.fragmentShader=NOISE_GLSL+detail.uniforms+`
    uniform vec3 uBodyColor;
    uniform float uRobe,uMarks,uHat,uSideburn,uMaleSide;
    uniform float uLiner,uWing,uLowerShade,uLidRose;
@@ -103,6 +105,7 @@ export function createSculptSkinMaterial(baseMap, target, prepass, U){
    float pore=noise3(vRest*1.85)-.5;
    float cell=noise3(vRest*.34)-.5;
 
+   ${detail.zones}
    float noseTip=spot2(ab,vec2(0.,261.),vec2(6.,5.))*front;
    float aegyoGlow=spot2(ab,vec2(31.,292.),vec2(11.,3.))*front;
    float outerLip=lip*smoothstep(0.58,0.84,geoAO);
@@ -114,6 +117,7 @@ export function createSculptSkinMaterial(baseMap, target, prepass, U){
     0.16, 0.74
    );
 
+   ${detail.colour}
    // Clean geometry AO (soft on neck)
    float neckEase=1.0-smoothstep(140.,210.,vRest.y);
    float aoTerm=mix(0.80,1.0,pow(clamp(geoAO,0.0,1.0),mix(0.75,0.35,neckEase)));
@@ -223,12 +227,17 @@ export function createSculptSkinMaterial(baseMap, target, prepass, U){
    float wetTear = spot2(vec2(abs(vRest.x),vRest.y), vec2(29.,295.), vec2(10.,1.5)) * smoothstep(72.,105.,vRest.z) * (0.15 + 0.14*uEyeMakeup);
    material.clearcoat = clamp(max(wetLip, wetTear), 0.0, 0.92);
    material.clearcoatRoughness = mix(0.28, 0.09, clamp(outerLip2 * uLipGloss, 0.0, 1.0));
+   ${detail.oil}
+  `).replace('#include <clearcoat_normal_fragment_maps>',`
+   #include <clearcoat_normal_fragment_maps>
+   clearcoatNormal=normalize(mix(clearcoatNormal,normal,.84*skinZone));
   `).replace('#include <normal_fragment_maps>',`
    #include <normal_fragment_maps>
    float fp=length(fwidth(vRest));
    float poreH=(noise3(vRest*.34)-.5)*.000026 + (noise3(vRest*1.85)-.5)*.000018 + (noise3(vRest*4.5)-.5)*.000008*(1.-smoothstep(.22,.72,fp));
    float lipLine=(noise3(vRest*vec3(2.8,.38,.75))-.5)*.000026;
    float relief=mix(poreH, lipLine, vMask.x);
+   ${detail.heightField}
    if(uMarks>.5 && vRest.y>371.){
     vec2 pos=vRest.xz-vec2(0.,66.);
     vec2 id=clamp(floor(pos/19.+.5),vec2(-1.),vec2(1.));

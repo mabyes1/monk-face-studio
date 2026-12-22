@@ -14,12 +14,16 @@ MIME = {
     ".js": "text/javascript; charset=utf-8",
     ".json": "application/json",
     ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".bin": "application/octet-stream",
     ".gz": "model/gltf-binary",
 }
 FILES = {
     "/" + p.relative_to(SITE).as_posix(): p
     for p in SITE.rglob("*")
     if p.suffix in MIME and p.is_file() and p.resolve().is_relative_to(SITE)
+    and (p.suffix not in {".jpg", ".bin"} or p.relative_to(SITE).as_posix()
+         in {"pores.jpg", "roughness.jpg", "relief.bin"})
 }
 FILES["/"] = SITE / "index.html"
 BUSY = Lock()
@@ -149,8 +153,13 @@ class Handler(BaseHTTPRequestHandler):
             BUSY.release()
 
 
+class AtelierServer(ThreadingHTTPServer):
+    # A cold browser load requests the module graph and skin maps together.
+    request_queue_size = 64
+
+
 def main():
-    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as s:
+    with AtelierServer(("127.0.0.1", 0), Handler) as s:
         s.address = f"127.0.0.1:{s.server_port}"
         url = "http://" + s.address + "/"
         print("照片捏臉  " + url + "\n關閉這個視窗就會停止本機服務。", flush=True)

@@ -1,3 +1,4 @@
+import {loadSkinMaps} from './atelier_skin.js';
 import {robeGuard} from './atelier_guard.js';
 import {createMonk} from './atelier_monk.js';
 import {createTongue} from './atelier_tongue.js';
@@ -77,6 +78,10 @@ const TABS = [
  {
   id: 'makeup', label: '妝容光影',
   sliders: [
+   {k:'skinPores', name:'毛孔深度', min:0, max:180, def:100, lo:'平滑', hi:'明顯', shader:true, unit:'%'},
+   {k:'skinFlush', name:'皮下血色', min:0, max:180, def:100, lo:'淡', hi:'紅潤', shader:true, unit:'%'},
+   {k:'skinVariation', name:'膚色變化', min:0, max:180, def:100, lo:'均勻', hi:'豐富', shader:true, unit:'%'},
+   {k:'skinOil', name:'油脂反光', min:0, max:180, def:100, lo:'霧面', hi:'水亮', shader:true, unit:'%'},
    {k:'skinBright', name:'膚色白皙',   min:-50,  max:50,  def:4,  lo:'健康小麥', hi:'冷白透亮', shader:true},
    {k:'skinWarm',   name:'冷暖調色',   min:-50,  max:50,  def:-4, lo:'粉冷白皮', hi:'暖蜜桃肌', shader:true},
    {k:'blush',      name:'腮紅紅暈',   min:0,    max:180, def:45, lo:'素顏', hi:'微醺欲感', shader:true},
@@ -469,6 +474,8 @@ scene.add(hemi);
 
 const lightDir={value:new T.Vector3()};
 const U = {
+ skinMaps:await loadSkinMaps(),
+ skinPores:{value:1},skinFlush:{value:1},skinVariation:{value:1},skinOil:{value:1},
  robe:{value:0},bodyColor:{value:new T.Color()},
  marks:{value:0},hat:{value:0},sideburn:{value:0},maleSide:{value:0},aegyo:{value:0},hairShade: {value:0},hairOffset:{value:0},
  skinBright: {value: 0},
@@ -545,6 +552,9 @@ const setActive=(id,i)=>[...$(id).children].forEach((b,n)=>{
 // --- Build Tabbed RPG Slider Panel ---
 const tabBar = $('tabBar'), sliderList = $('sliderList');
 const inputEls = {}, valEls = {};
+function sliderText(sl,value){
+ return (sl.min<0&&value>0?'+':'')+value+(sl.unit||'');
+}
 
 TABS.forEach((tab, idx) => {
  const btn = document.createElement('button');
@@ -584,7 +594,7 @@ TABS.forEach((tab, idx) => {
   valEls[sl.k] = out;
   inp.oninput = () => {
    state[sl.k] = +inp.value;
-   out.textContent = (sl.min < 0 && state[sl.k] > 0 ? '+' : '') + state[sl.k];
+   out.textContent = sliderText(sl,state[sl.k]);
 
    redraw();
   };
@@ -615,7 +625,7 @@ function syncInputs(){
  for(const k in inputEls){
   const sl = sliderMeta[k];
   inputEls[k].value = state[k];
-  valEls[k].textContent = (sl.min < 0 && state[k] > 0 ? '+' : '') + state[k];
+  valEls[k].textContent = sliderText(sl,state[k]);
  }
 }
 syncInputs();
@@ -814,6 +824,8 @@ function redraw(){
  U.hat.value=!pose&&isHat()?1:0;
  U.sideburn.value=currentFit().hairRoot/100;
  U.maleSide.value=+isMale();
+ // Skin texture remains independent of the cosmetic layers.
+ for(const k of ['skinPores','skinFlush','skinVariation','skinOil'])U[k].value=state[k]/100;
  // Sync live shader uniforms
  U.skinBright.value = state.skinBright / 50;
  U.skinWarm.value   = state.skinWarm / 50;

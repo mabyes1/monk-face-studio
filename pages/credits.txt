@@ -267,3 +267,10 @@ MakeHuman system skin credits (2020): Data Collection AB, Joel Palmius
 and Jonas Hauquier. The meshes have been reshaped, posed and optimized
 for the editor. The head is a separate GNM asset.
 https://creativecommons.org/publicdomain/zero/1.0/
+TextureCan — Human Face Skin Texture (Skin 0001)
+https://www.texturecan.com/details/574/
+https://www.texturecan.com/terms/
+CC0 1.0. The 2K ambient occlusion and roughness maps are used as
+pores.jpg and roughness.jpg. The 16-bit height map was converted to
+relief.bin, a 2048 x 2048 row-major linear uint8 texture, by clamping
+(height - 32869) * 0.19 + 128 to [0,255] and truncating.

@@ -25,6 +25,12 @@
 
 ![本機版髮型與臉型調整介面](docs/studio.png)
 
+## 調整膚質
+
+在「妝容光影」最上方調整毛孔深度、皮下血色、膚色變化和油脂反光。每項都能從 0% 調到 180%，預設為 100%。用滾輪拉近臉部，再左右調整「主光方向」，比較鼻翼和臉頰的反光。雙擊項目名稱可以單獨重設。
+
+網頁分享網址、捏臉碼與本機照片臉碼都會保存膚質設定。舊碼會沿用原本的五官和妝容，缺少的膚質項目採用新版預設值。GLB 會記下參數，其他 3D 軟體需另行建立對應材質才能呈現同樣效果。
+
 ## Windows
 
 已在 Windows 以 Python 3.13、CPU 推論和 Chrome 測試。瀏覽器需支援 WebGL 2。第一次使用照片功能會另下載約 3.5 GB 的模型，推論時會用到數 GB 記憶體。想先看看效果，可以從上面的網頁版開始。
@@ -86,7 +92,7 @@ python -m http.server --bind 127.0.0.1 --directory _site 8000
 
 ## 授權
 
-本專案採 [Apache License 2.0](LICENSE)。[Google GNM](https://github.com/google/gnm)、[MakeHuman](https://www.makehumancommunity.org/) 與 [Three.js](https://github.com/mrdoob/three.js) 的版本、授權及改作說明見 [NOTICE](NOTICE)。
+本專案採 [Apache License 2.0](LICENSE)。[Google GNM](https://github.com/google/gnm)、[MakeHuman](https://www.makehumancommunity.org/)、[TextureCan Skin 0001](https://www.texturecan.com/details/574/) 與 [Three.js](https://github.com/mrdoob/three.js) 的版本、授權及改作說明見 [NOTICE](NOTICE)。
 
 ---
 
