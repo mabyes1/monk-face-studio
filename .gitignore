@@ -15,3 +15,6 @@ __pycache__/
 .env*
 .DS_Store
 Thumbs.db
+!pages/demo0.png
+!pages/demo1.png
+/_site/

@@ -1,6 +1,7 @@
 import {robeGuard} from './atelier_guard.js';
 import {createMonk} from './atelier_monk.js';
 import {createTongue} from './atelier_tongue.js';
+import {bindCompact,exportCompact} from './atelier_compact.js';
 import {bindGaze} from './atelier_gaze.js';
 import * as T from 'three';
 import {markedSkin} from './atelier_marks.js';
@@ -162,7 +163,7 @@ if(MORPH_KEYS.includes('mouthOpen'))lipSliders.unshift(
  detail('mouthOpen','張嘴','閉合','張開',0),
  detail('teethShow','露齒','自然','露齒笑',0),
  detail('tongueOut','吐舌','收回','伸出',0));
-if(MORPH_KEYS.includes('tongueOut'))lipSliders.splice(3,0,
+if(!d.web&&MORPH_KEYS.includes('tongueOut'))lipSliders.splice(3,0,
  {...detail('tongueDrop','舌尖下垂','挺直','放鬆',0),def:85},
  detail('tongueShake','舌尖微抖','關閉','活潑',0));
 const smileTab={id:'smile',label:'嘴唇笑容',sliders:lipSliders};
@@ -187,9 +188,23 @@ const fitControls=Object.keys(normalFit).map(key=>{
  reset.onclick=input.labels[0].ondblclick=()=>change(normalFit[key]);
  return {key,input,reset,value};
 });
-const textures=Promise.all(['Silk.png','Cuts1.png','Cuts2.png','Cuts3.png'].map(s=>new T.TextureLoader().loadAsync(s)));
+const textures=d.web?Promise.resolve([]):Promise.all(['Silk.png','Cuts1.png','Cuts2.png','Cuts3.png'].map(s=>new T.TextureLoader().loadAsync(s)));
 let forehead=scalpSampler();
 let hairTextures;
+const waiting=new Set();
+function fetchHair(style){
+ const index=[0,2,3,3,3,1,1,1,2,2][style-5];
+ if(hairTextures[index])return true;
+ if(!waiting.has(index)){
+  waiting.add(index);
+  toast('正在載入髮型…');
+  new T.TextureLoader().loadAsync(['Silk.png','Cuts1.png','Cuts2.png','Cuts3.png'][index])
+   .then(tex=>{tex.anisotropy=8;hairTextures[index]=tex;redraw()})
+   .catch(()=>{hairIndex=4;redraw();toast('髮型載入失敗，請再試一次')})
+   .finally(()=>waiting.delete(index));
+ }
+ return false;
+}
 const lastWear=[{hats:15,hair:5},{hats:16,hair:10}];
 function showCuts(){
  const category=$('library').value;
@@ -239,7 +254,7 @@ for(const tab of TABS){
 for(const k of [...baseKeys,...MORPH_KEYS.filter(k=>k.startsWith('example'))]){sliderMeta[k]={def:0,min:0,max:100};state[k]=0;}
 function clearUndo(){undoChin=null;$('restoreChin').disabled=true;}
 function baseIndex(){return baseKeys.findIndex(k=>state[k]>0)+1}
-function chooseBase(idx){baseKeys.forEach((k,i)=>state[k]=i+1===idx?100:0)}
+function chooseBase(idx){if(d.web)state.example0=state.example1=0;baseKeys.forEach((k,i)=>state[k]=i+1===idx?100:0)}
 const rawGlb = d.raw;
 // Local photo mode is enabled only by the loopback launcher.
 const portrait={active:false,identity:null,busy:false,slot:MORPH_KEYS.length+1};
@@ -329,6 +344,55 @@ async function readPortrait(file,recipe=null){
   $('pickPortrait').disabled=$('importCode').disabled=false;
  }
 }
+function setupWebsite(){
+ $('importCode').onclick=()=>{
+  const panel=$('importPanel');panel.returnValue='cancel';$('recipeText').value='';panel.showModal();$('recipeText').focus();
+ };
+ $('importPanel').onclose=()=>{if($('importPanel').returnValue==='apply')applyCode($('recipeText').value)};
+ $('shareFace').onclick=async()=>{
+  const style={face:faceCode(),hairIndex,fit:currentFit(),layers,marksEnabled,glassesOn,gazeOn,spec:['specY','specW','specZ'].map(k=>+$(k).value)};
+  const url=location.href.split('#')[0]+'#look='+btoa(JSON.stringify(style));
+  try{await navigator.clipboard.writeText(url);toast('已複製造型網址，貼給朋友就能看到這張臉')}
+  catch{prompt('複製造型網址',url)}
+ };
+ if(location.hash.startsWith('#look=')){
+  try{
+   const look=JSON.parse(atob(location.hash.slice(6)));
+   if(typeof look.face!=='string'||!look.face.startsWith('MUSE7:')||!Number.isInteger(look.hairIndex)||look.hairIndex<4||look.hairIndex>=$('cuts').children.length||
+    !Array.isArray(look.layers)||look.layers.length!==4||!Array.isArray(look.spec)||look.spec.length!==3||
+    !Object.keys(normalFit).every(k=>Number.isFinite(look.fit[k])&&look.fit[k]>=+$(k).min&&look.fit[k]<=+$(k).max))throw Error();
+   window.sculptAPI.apply(look.face);
+   hairIndex=look.hairIndex;fits[+isMale()].set(hairIndex,look.fit);
+   layers=look.layers.map(Boolean);marksEnabled=!!look.marksEnabled;glassesOn=!!look.glassesOn;setGaze(!!look.gazeOn);
+   ['specY','specW','specZ'].forEach((k,i)=>$(k).value=look.spec[i]);
+   $('library').value=hairIndex<5||isHat()?'hats':'hair';
+   if(hairIndex!==4)lastWear[+isMale()][$('library').value]=hairIndex;
+   showCuts();syncGlasses();resize();
+  }catch{toast('造型網址不完整，已載入預設臉')}
+ }
+ for(let i=0;i<2;i++)$('sample'+i).onclick=()=>{
+  window.sculptAPI.apply({...bare,smile:0,...(i?{baseYao:100}:{}),['example'+i]:100});
+  hairIndex=4;marksEnabled=false;glassesOn=false;syncGlasses();layers=[true,true,true,true];
+  $('wardrobe').hidden=true;$('dress').setAttribute('aria-expanded','false');
+  orient(0);resize();
+ };
+ if(matchMedia('(max-width:600px)').matches){
+  $('copyCode').textContent='複製碼';$('importCode').textContent='匯入碼';$('downloadGlb').textContent='GLB';
+  $('demoButton').textContent='照片示範';
+  $('dress').textContent='帽子與髮型';
+  const labels=['下顎','臉型','眼型','眉睫','鼻型','嘴唇','妝容'];
+  [...$('tabBar').children].forEach((button,i)=>button.textContent=labels[i]);
+ }
+ $('demoButton').onclick=()=>$('demoPanel').showModal();
+ $('homeView').onclick=()=>orient();
+ $('zoomIn').onclick=()=>{zoom=Math.min(220,zoom+12);redraw()};
+ $('zoomOut').onclick=()=>{zoom=Math.max(50,zoom-12);redraw()};
+ $('dress').onclick=()=>{
+  const open=$('wardrobe').hidden;
+  $('wardrobe').hidden=!open;$('dress').setAttribute('aria-expanded',String(open));resize();
+ };
+ $('veil').remove();
+}
 function enablePhotoMode(){
  const input=$('portraitFile'),stage=$('stage');
  $('pickPortrait').hidden=$('portraitInfo').hidden=false;
@@ -366,7 +430,7 @@ const rr=new T.WebGLRenderer({
  antialias:true,
  preserveDrawingBuffer:true,
 });
-rr.setPixelRatio(Math.min(2, devicePixelRatio * 1.6));
+rr.setPixelRatio(d.web?Math.min(1.6,Math.max(1.15,devicePixelRatio)):Math.min(2, devicePixelRatio * 1.6));
 rr.toneMapping=T.ACESFilmicToneMapping;
 rr.toneMappingExposure=1.04;
 rr.outputColorSpace=T.SRGBColorSpace;
@@ -439,7 +503,7 @@ function robeUI(){
  $('backToFace').hidden=!pose;
  $('robeHint').textContent=!marksEnabled?'勾選戒疤後可試穿':pose?'拖曳轉身 · GLB 僅匯出頭模':'選動作看全身';
  $('layers').children[4].hidden=!!pose||isMale();
- $('downloadGlb').textContent=pose?'下載頭模 GLB':'下載無髮 GLB ↓';
+ $('downloadGlb').textContent=pose?'下載頭模 GLB':d.web?'下載 GLB':'下載無髮 GLB ↓';
 }
 function robeMode(next,render=true){
  if(!meshes.length||next&&!marksEnabled)return;
@@ -531,7 +595,7 @@ TABS.forEach((tab, idx) => {
    syncInputs();
    redraw();
   };
-  if(sl.k==='tongueOut'){
+  if(sl.k==='tongueOut'&&!d.web){
    const help=document.createElement('div');help.className='tipHelp';
    help.textContent='伸出後可用滑鼠撥動，按住舌尖拖曳，放開會回彈。';
    row.appendChild(help);
@@ -622,8 +686,13 @@ function syncFamily(){
  if(skinMaps.length)skinPrepassMat.map=skinMainMat.map=skinMaps[skinSlot()];
 }
 function refreshHair(){
- syncPortrait();setActive('bases',portrait.active?-1:baseIndex());setActive('cuts',hairIndex);
- $('current').textContent=(portrait.active?'照片臉':bases[baseIndex()])+'　/　'+$('cuts').children[hairIndex].textContent;
+ const demo=d.web&&(state.example0||state.example1);
+ if(d.web){
+  const img=$('sourceSample');img.hidden=!demo;
+  if(demo&&img.getAttribute('src')!==(state.example0?'demo0.png':'demo1.png'))img.src=state.example0?'demo0.png':'demo1.png';
+ }
+ syncPortrait();setActive('bases',portrait.active||demo?-1:baseIndex());setActive('cuts',hairIndex);
+ $('current').textContent=(demo?'示範骨相':portrait.active?'照片臉':bases[baseIndex()])+'　/　'+$('cuts').children[hairIndex].textContent;
  groom.visible=hairIndex!==4;
  const fit=currentFit();
  const hatUI=isHat()||(hairIndex===4&&$('library').value==='hats');
@@ -655,6 +724,7 @@ function refreshHair(){
   return;
  }
  if(hairIndex>=5){
+  if(d.web&&!fetchHair(hairIndex)){groom.visible=false;return}
   const item=styles[hairIndex]??=silkHair(hairTextures,lightDir,hairIndex,false);
   item.depth.value=forehead(meshes.find(x=>x.name==='Skin').m);
   item.contact.value=fit.hairRoot*.01;
@@ -692,12 +762,14 @@ function renderPortrait(){
   const label=(portrait.active?'照片臉':bases[baseIndex()])+'　/　'+$(pose).textContent;
   if($('current').textContent!==label)$('current').textContent=label;
  }else refreshHair();
+ if(d.web)for(const o of meshes)if(o.name!=='Skin'&&o.name!=='Lashes')o.bake();
  aimEyes?.(cam,gazeOn);
  tongueRig?.sync(state,yaw,pitch);
  if(pose||!state.tongueOut){
-  const hint=$('stage').querySelector('.hint'),msg=pose?'拖曳轉身 · 滾輪縮放 · 雙擊回正':'拖曳轉頭 · 滾輪縮放 · 雙擊回正';
+  const hint=$('stage').querySelector('.hint'),msg=pose?'拖曳轉身 · 滾輪縮放 · 雙擊回正':d.web?'拖曳轉頭 · 雙擊回正':'拖曳轉頭 · 滾輪縮放 · 雙擊回正';
   if(hint.textContent!==msg)hint.textContent=msg;
  }
+ if(d.web)for(const o of meshes)if(o.name==='Skin'||o.name==='Lashes')o.bake();
  if(skinPrepassMat && skinMainMat){
   const n=Math.min(pose?512:1152, rr.domElement.width);
   sssTarget.setSize(n, n);
@@ -836,9 +908,9 @@ function makeGlb(){
  const dv = new DataView(rawGlb.buffer, rawGlb.byteOffset, rawGlb.byteLength);
  const oldJsonLen = dv.getUint32(12, true);
  const doc = JSON.parse(new TextDecoder().decode(rawGlb.subarray(20, 20 + oldJsonLen)));
- doc.meshes[0].weights = [state.smile / 100, ...MORPH_KEYS.map(expressionWeight)];
+ if(!d.web)doc.meshes[0].weights = [state.smile / 100, ...MORPH_KEYS.map(expressionWeight)];
  doc.extras = {sculptRecipe: {...state}};
- const writes=portrait.active?portraitExport(doc,meshes,portrait.slot,MORPH_KEYS):[];
+ const writes=d.web?exportCompact(doc,meshes):portrait.active?portraitExport(doc,meshes,portrait.slot,MORPH_KEYS):[];
  tongueRig?.bake(doc,writes);
  if(portrait.active)doc.extras.portraitCode=faceCode();
  if(isMale()){
@@ -1011,6 +1083,7 @@ new GLTFLoader().parseAsync(rawGlb.buffer, '').then(async({scene:root,parser}) =
    skinMaps=[mat.map,rowanMap];
    skinPrepassMat = createSculptSkinMaterial(mat.map, sssTarget, true, U);
    skinMainMat = createSculptSkinMaterial(mat.map, sssTarget, false, U);
+   if(d.web)for(const material of [skinMainMat,skinPrepassMat])material.defines.COMPACT_HEAD=1;
    mat = skinMainMat;
   }else if(name==='Mouth'){
    // Ambient occlusion in the oral cavity. Use the posed position so the
@@ -1037,11 +1110,11 @@ new GLTFLoader().parseAsync(rawGlb.buffer, '').then(async({scene:root,parser}) =
    mat = createLashMaterial(true);
    m.renderOrder = 3;
   }
-  meshes.push({m, name, mat, isAccessory});
+  meshes.push({m, name, mat, isAccessory,bake:d.web?bindCompact(m,name,d):null});
  });
  aimEyes=bindGaze(meshes,MORPH_KEYS);
  const rig=parser.json.meshes[0].extras.tongueRig;
- if(rig){
+ if(!d.web&&rig){
   tongueRig=createTongue({
    rig,slot:MORPH_KEYS.indexOf('tongueOut')+1,mouth:meshes.find(o=>o.name==='Mouth').m,skin:meshes.find(o=>o.name==='Skin').m,
    head:group,camera:cam,stage:$('stage'),paint:()=>{
@@ -1098,6 +1171,7 @@ new GLTFLoader().parseAsync(rawGlb.buffer, '').then(async({scene:root,parser}) =
   try { window.sculptAPI.apply(decodeURIComponent(location.hash.slice(1)), true); } catch(e){}
  }
  if(d.photoMode)enablePhotoMode();
+ if(d.web)setupWebsite();
  document.body.dataset.ready = '1';
  new ResizeObserver(resize).observe($('stage'));
-}).catch(err => {if($('status'))$('status').textContent = err.message;console.error(err)});
+}).catch(err => {if(d.web)window.failStudio(err);else if($('status'))$('status').textContent = err.message;console.error(err)});

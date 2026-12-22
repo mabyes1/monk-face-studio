@@ -2,7 +2,7 @@
 
 原本想做一個能把自拍變成 3D 角色的捏臉工具。後來我們把牙齒、舌頭、眼鏡都做好了，甚至學會了怎麼掃地。
 
-[免安裝手捏](https://monk-face-studio.workspace-309993.chatgpt.site/) · [下載本機版 ZIP](https://github.com/mabyes1/monk-face-studio/archive/refs/heads/main.zip) · [安裝方法](#windows) · [救救頭髮](CONTRIBUTING.md)
+[免安裝手捏](https://mabyes1.github.io/monk-face-studio/) · [下載本機版 ZIP](https://github.com/mabyes1/monk-face-studio/archive/refs/heads/main.zip) · [安裝方法](#windows) · [救救頭髮](CONTRIBUTING.md)
 
 <p align="center">
   <img width="49%" src="docs/pray.png" alt="南海神尼雙手合十">
@@ -73,10 +73,21 @@ uv pip install --python .venv/bin/python -r requirements.txt
 
 男女身體和手部使用 MakeHuman HM08。勾選「戒疤」就能試穿袈裟，切換合十和掃地。想調整跨步、重心和衣襬，可以從 [atelier_monk.js](web/atelier_monk.js) 的 `figure` 和 `dressMotion` 開始。[atelier_makehuman.js](web/atelier_makehuman.js) 負責骨架與關節，[atelier_habit.js](web/atelier_habit.js) 負責神尼的衣領、腰帶和念珠。身體及手勢資料已經打包，不用另外安裝 MakeHuman。
 
+## GitHub Pages
+
+[線上版](https://mabyes1.github.io/monk-face-studio/) 使用 [pages](pages/) 的靜態入口、示範照與壓縮頭模，和本機版共用 [web](web/) 的編輯器與 3D 素材。推送到 `main` 時，GitHub Actions 會執行 [build_pages.py](build_pages.py) 並部署 `_site/`。網頁版的照片按鈕提供預先算好的示範臉與本機安裝連結。
+
+在專案根目錄執行以下指令，即可用瀏覽器開啟 http://127.0.0.1:8000/ 預覽網頁版。
+
+```sh
+python build_pages.py
+python -m http.server --bind 127.0.0.1 --directory _site 8000
+```
+
 ## 授權
 
 本專案採 [Apache License 2.0](LICENSE)。[Google GNM](https://github.com/google/gnm)、[MakeHuman](https://www.makehumancommunity.org/) 與 [Three.js](https://github.com/mrdoob/three.js) 的版本、授權及改作說明見 [NOTICE](NOTICE)。
 
 ---
 
-**Monk Face Studio** · Turn a portrait into an editable 3D head on your own computer. Try the [browser editor](https://monk-face-studio.workspace-309993.chatgpt.site/) for manual sculpting. Hair contributions are especially welcome. We already have the robes.
+**Monk Face Studio** · Turn a portrait into an editable 3D head on your own computer. Try the [browser editor](https://mabyes1.github.io/monk-face-studio/) for manual sculpting. Hair contributions are especially welcome. We already have the robes.
