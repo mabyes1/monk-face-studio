@@ -6,7 +6,7 @@ const count=24,step=1/120;
 
 // Angles along a flexible centerline are integrated in head space. Each link
 // keeps its arc length, even when the tip is pulled up or curls sideways.
-export function createTongue({rig,mouth,skin,head,camera,stage,paint,slot}){
+export function createTongue({rig,mouth,skin,head,camera,stage,paint,slot,compact}){
  const {first,rest}=rig, n=rest.length;
  const attr=mouth.geometry.attributes;
  const base=attr.position.array.slice(first*3,(first+n)*3);
@@ -18,10 +18,14 @@ export function createTongue({rig,mouth,skin,head,camera,stage,paint,slot}){
  geom.setAttribute('position',posed);
  const links=Array.from({length:count+1},()=>({p:V(),r:V(),u:V()}));
  const tmp=V(),delta=V(),gravity=V(),right=V(),up=V(),dir=V(),inv=new T.Quaternion();
- const original=mouth.geometry.morphAttributes.position[slot].array;
+ // The desktop renderer applies the extension on the GPU. Pages stores
+ // quantized deltas and has already applied them to the position buffer.
+ const original=compact?null:mouth.geometry.morphAttributes.position[slot].array;
+ const spatial=compact?.find(([i,key])=>i===slot&&key==='position');
+ const extension=original??Float32Array.from(spatial[3],v=>v*spatial[2]);
  const points=rest.map(([x,y,z],i)=>({
   x,y,z,weight:smooth(z,78,101)*smooth(y,221.6,225.5),source:V(),
-  extension:V().fromArray(original,(i+first)*3).multiplyScalar(1000),
+  extension:V().fromArray(extension,(i+first)*3).multiplyScalar(1000),
   distance:Math.max(0,1.46*(117.4-z)-.017*x*x+Math.max(0,225.5-y)*3.8),
   height:clamp((y-228.75)/4.45,-1,1)
  }));
@@ -36,8 +40,13 @@ export function createTongue({rig,mouth,skin,head,camera,stage,paint,slot}){
   attr.position.array.set(base,first*3);attr.normal.array.set(normal,first*3);
   attr.position.needsUpdate=attr.normal.needsUpdate=true;
  }
- function clear(){
-  if(active)restore();
+ // Undo only the physics pass before applying the next incremental morph.
+ // Otherwise moving a slider would accumulate the previous frame's bend.
+ function beforeBake(){
+  if(active&&compact)restore();
+ }
+ function clear(restorePose=true){
+  if(active&&restorePose)restore();
   cancelAnimationFrame(raf);raf=0;cache='';active=false;
   hold=lastHover=null;stage.style.cursor='';hint.textContent=originalHint;
   turn=bend=vx=vy=stretch=vz=0;last=acc=0;
@@ -136,9 +145,15 @@ export function createTongue({rig,mouth,skin,head,camera,stage,paint,slot}){
  }
  function sync(state,yaw,pitch){
   out=state.tongueOut/100;
-  if(out<=.06){if(active)clear();return}
+  if(out<=.06){if(active)clear(!compact);return}
   const next=mouth.morphTargetInfluences.join(',');
-  if(next!==cache){restore();cache=next;contacts()}
+  if(next!==cache){
+   if(compact){
+    base.set(attr.position.array.subarray(first*3,(first+n)*3));
+    normal.set(attr.normal.array.subarray(first*3,(first+n)*3));
+   }else restore();
+   cache=next;contacts();
+  }
   strength=state.tongueDrop/100;
   tremor=state.tongueShake/100;
   inv.copy(head.quaternion).invert();
@@ -219,5 +234,5 @@ export function createTongue({rig,mouth,skin,head,camera,stage,paint,slot}){
   target.forEach((v,i)=>{const k=i%3;acc.min[k]=Math.min(v,acc.min[k]);acc.max[k]=Math.max(v,acc.max[k])});
   writes.push([view.byteOffset,new Uint8Array(target.buffer)]);
  }
- return {sync,clear,grab,move,release,bake};
+ return {beforeBake,sync,clear,grab,move,release,bake};
 }

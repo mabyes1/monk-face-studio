@@ -167,9 +167,9 @@ noseTab.sliders.unshift(
  {...detail('nasalShade','鼻孔陰影','淺','深',0),shader:true});
 if(MORPH_KEYS.includes('mouthOpen'))lipSliders.unshift(
  detail('mouthOpen','張嘴','閉合','張開',0),
- detail('teethShow','露齒','自然','露齒笑',0),
- detail('tongueOut','吐舌','收回','伸出',0));
-if(!d.web&&MORPH_KEYS.includes('tongueOut'))lipSliders.splice(3,0,
+ detail('teethShow','露齒','自然','露齒笑',0));
+if(MORPH_KEYS.includes('tongueOut'))lipSliders.splice(2,0,
+ detail('tongueOut','吐舌','收回','伸出',0),
  {...detail('tongueDrop','舌尖下垂','挺直','放鬆',0),def:85},
  detail('tongueShake','舌尖微抖','關閉','活潑',0));
 const smileTab={id:'smile',label:'嘴唇笑容',sliders:lipSliders};
@@ -635,9 +635,9 @@ TABS.forEach((tab, idx) => {
    syncInputs();
    redraw();
   };
-  if(sl.k==='tongueOut'&&!d.web){
+  if(sl.k==='tongueOut'){
    const help=document.createElement('div');help.className='tipHelp';
-   help.textContent='伸出後可用滑鼠撥動，按住舌尖拖曳，放開會回彈。';
+   help.textContent='吐舌超過三分之一後，可以撥動或按住舌尖拖曳，放開會回彈。';
    row.appendChild(help);
   }
   pane.appendChild(row);
@@ -800,14 +800,18 @@ function renderPortrait(){
   const label=(state.goblin?'哥布林 · ':'')+(portrait.active?'照片臉':bases[baseIndex()])+'　/　'+$(pose).textContent;
   if($('current').textContent!==label)$('current').textContent=label;
  }else refreshHair();
- if(d.web)for(const o of meshes)if(o.name!=='Skin'&&o.name!=='Lashes')o.bake();
+ if(d.web){
+  tongueRig?.beforeBake();
+  for(const o of meshes)if(o.name!=='Skin'&&o.name!=='Lashes')o.bake();
+ }
  aimEyes?.(cam,gazeOn);
+ // The tongue needs this frame's lower lip, including the compact skin morphs.
+ if(d.web)for(const o of meshes)if(o.name==='Skin'||o.name==='Lashes')o.bake();
  tongueRig?.sync(state,yaw,pitch);
  if(pose||!state.tongueOut){
   const hint=$('stage').querySelector('.hint'),msg=pose?'拖曳轉身 · 滾輪縮放 · 雙擊回正':d.web?'拖曳轉頭 · 雙擊回正':'拖曳轉頭 · 滾輪縮放 · 雙擊回正';
   if(hint.textContent!==msg)hint.textContent=msg;
  }
- if(d.web)for(const o of meshes)if(o.name==='Skin'||o.name==='Lashes')o.bake();
  if(skinPrepassMat && skinMainMat){
   const n=Math.min(pose?512:1152, rr.domElement.width);
   sssTarget.setSize(n, n);
@@ -958,7 +962,8 @@ function makeGlb(){
  if(!d.web)doc.meshes[0].weights = [state.smile / 100, ...MORPH_KEYS.map(expressionWeight)];
  doc.extras = {sculptRecipe: {...state}};
  const writes=d.web?exportCompact(doc,meshes):portrait.active?portraitExport(doc,meshes,portrait.slot,MORPH_KEYS):[];
- tongueRig?.bake(doc,writes);
+ // exportCompact already includes the current tongue pose in its vertex buffer.
+ if(!d.web)tongueRig?.bake(doc,writes);
  if(portrait.active)doc.extras.portraitCode=faceCode();
  if(isMale()){
   const mesh=doc.meshes[0];
@@ -1164,8 +1169,9 @@ new GLTFLoader().parseAsync(rawGlb.buffer, '').then(async({scene:root,parser}) =
  });
  aimEyes=bindGaze(meshes,MORPH_KEYS);
  const rig=parser.json.meshes[0].extras.tongueRig;
- if(!d.web&&rig){
+ if(rig){
   tongueRig=createTongue({
+   compact:d.web?d.shapes.Mouth:null,
    rig,slot:MORPH_KEYS.indexOf('tongueOut')+1,mouth:meshes.find(o=>o.name==='Mouth').m,skin:meshes.find(o=>o.name==='Skin').m,
    head:group,camera:cam,stage:$('stage'),paint:()=>{
     if(document.hidden||spinning||pose)return;
